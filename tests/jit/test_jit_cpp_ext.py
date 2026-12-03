@@ -38,6 +38,19 @@ def test_jit_uses_size_optimized_fatbin_compression(monkeypatch):
     assert "--compress-mode=size" in spec.extra_cuda_cflags
 
 
+@pytest.mark.parametrize("use_fast_math", [True, False])
+def test_jit_fast_math_opt_out_reaches_ninja(monkeypatch, tmp_path, use_fast_math):
+    monkeypatch.setattr(core, "check_cuda_arch", lambda: None)
+    monkeypatch.setattr(cpp_ext, "get_cuda_path", lambda: "/usr/local/cuda")
+    monkeypatch.setattr(cpp_ext.jit_env, "FLASHINFER_JIT_DIR", tmp_path / "jit")
+    kwargs = {} if use_fast_math else {"use_fast_math": False}
+    spec = core.gen_jit_spec("test_precision", [tmp_path / "kernel.cu"], **kwargs)
+    spec.write_ninja()
+    text = spec.ninja_path.read_text()
+    assert ("-use_fast_math" in text) == use_fast_math
+    assert "-DFLASHINFER_ENABLE_BF16" in text
+
+
 def test_generate_ninja_uses_sccache_compatible_nvcc_depfile_flag(
     monkeypatch, tmp_path
 ):

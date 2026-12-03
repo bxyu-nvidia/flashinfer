@@ -1,0 +1,847 @@
+{
+  "base_commit": "4fcd604cffbe98079d88c58e4c4a6ea6a1299ad5",
+  "scope": "NT4 FlashInfer GDP and SDSA kernel/API port; vLLM model and runner integration are separate",
+  "imports": [
+    {
+      "path": "flashinfer/cake_gdp.py",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "6d94d71bbe4277dca13be1bec6a0f937d2bf51592c689c5bac7f78a5dbd3c8d3",
+      "ported_sha256": "d687520898f120bafa6d360ae202217264a89bed6036ebfc697e76fedc2283d1"
+    },
+    {
+      "path": "flashinfer/gdp_prefill.py",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "34702f572f7ce8657f77779953e84697cc4d0ea6240e49946b70f25b2263aba9",
+      "ported_sha256": "df29509ab3cfb9ba38d9de02d8879b3ba2aadc51c31b036b937e7723fef99961"
+    },
+    {
+      "path": "tests/gdp/conftest.py",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "651bb01a6d52410b6f934156826c3df5a24368de95346b00096fa609b68d2a5e",
+      "ported_sha256": "651bb01a6d52410b6f934156826c3df5a24368de95346b00096fa609b68d2a5e"
+    },
+    {
+      "path": "tests/gdp/test_cake_gdp_prefill.py",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "f8442d9fd0cccde902c4e1498c85b6d58e1ed38b274edd57bc2ad09400ca6aa5",
+      "ported_sha256": "f8442d9fd0cccde902c4e1498c85b6d58e1ed38b274edd57bc2ad09400ca6aa5"
+    },
+    {
+      "path": "tests/gdp/test_prefill_gdp_cudnn_backend.py",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "5f5acc6ba27747f6ce7888a673835d5e8984cf7da673d99ea72c8dd97f01d65b",
+      "ported_sha256": "0b47daf29c364d605a27f752c4a45186f62000414f0e7d91d38e1de0a17def53"
+    },
+    {
+      "path": "tests/gdp/test_cake_gdp_prefill_route.py",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "f566dcf68fbc5c7d07b02661a87f1f211342de08389c0d79f5f7e2f42472b65e",
+      "ported_sha256": "f566dcf68fbc5c7d07b02661a87f1f211342de08389c0d79f5f7e2f42472b65e"
+    },
+    {
+      "path": "tests/gdp/test_cake_gdp_prefill_api.py",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "b058a2f611b0e63906924f748541c54e2bb86701760bcd87d70c7412d13a6ef8",
+      "ported_sha256": "b058a2f611b0e63906924f748541c54e2bb86701760bcd87d70c7412d13a6ef8"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/.gitignore",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "3df73d5f5d2c49f0993c5d467a36b01e17ad9f4fa7db6e55b36e66c37982fe35",
+      "ported_sha256": "3df73d5f5d2c49f0993c5d467a36b01e17ad9f4fa7db6e55b36e66c37982fe35"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/cake_build.py",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "71186cd1cdf298d3bf15ef1b0d0d96c4d08980cfbf769dd3db2859a2ca854ae3",
+      "ported_sha256": "71186cd1cdf298d3bf15ef1b0d0d96c4d08980cfbf769dd3db2859a2ca854ae3"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/__init__.py",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "c18ba1ce996947ccc96e45ad35f303a4e72f83a2ca0903efebbdde1987a633e5",
+      "ported_sha256": "c18ba1ce996947ccc96e45ad35f303a4e72f83a2ca0903efebbdde1987a633e5"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/build.json",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "27b655a316a36261925d66eefc57f6521b4d4469ec24bc1fea5173186b12765a",
+      "ported_sha256": "27b655a316a36261925d66eefc57f6521b4d4469ec24bc1fea5173186b12765a"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/cake_jit.py",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "b314325b23c4569d3986ed8a189bd9bc6737bf4af2ed4cc82893d1edfbe46038",
+      "ported_sha256": "b314325b23c4569d3986ed8a189bd9bc6737bf4af2ed4cc82893d1edfbe46038"
+    },
+    {
+      "path": "flashinfer/cudnn/linear_attention.py",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "3f9a43db455fd7f4948954737f5c241091d063c47c521ddaf66037c64e064b5d",
+      "ported_sha256": "3f9a43db455fd7f4948954737f5c241091d063c47c521ddaf66037c64e064b5d"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_f39daf3dd3cf89844fc1_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "f5b8f7290b7cdf2e8827051eb9b028a2da5e090b70061a2c819a6edee77d2075",
+      "ported_sha256": "f5b8f7290b7cdf2e8827051eb9b028a2da5e090b70061a2c819a6edee77d2075"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_c8580552e73f2264f8eb_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "2fd4ef6dd6c399c9946b907f848e6c94f2a39798ac46a0e319493da03c503046",
+      "ported_sha256": "2fd4ef6dd6c399c9946b907f848e6c94f2a39798ac46a0e319493da03c503046"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_0de8fd0ee57885709a1c_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "bba95a8c6c92cf7538250615edddb4585aae6239b5a595d98ebf98d465f0899f",
+      "ported_sha256": "bba95a8c6c92cf7538250615edddb4585aae6239b5a595d98ebf98d465f0899f"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_f0b0248a8e7d3ad6047d_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "fd89808f1886f20d829731903bf28860f219f5a3bdfa6f3260435e4e436429ee",
+      "ported_sha256": "fd89808f1886f20d829731903bf28860f219f5a3bdfa6f3260435e4e436429ee"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_c81addff1e986f49ec99_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "0d07bf1133171633bdbfef1028318097a7ca8f2ccbd0b15103b5266dd882c530",
+      "ported_sha256": "0d07bf1133171633bdbfef1028318097a7ca8f2ccbd0b15103b5266dd882c530"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_068a895d0c8fa77ed2f9_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "929c516669d389fc9588aa10576c84ee225e55248f02a01c33682c4cc8cd82b7",
+      "ported_sha256": "929c516669d389fc9588aa10576c84ee225e55248f02a01c33682c4cc8cd82b7"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_e3643cae4c9fe94f434c_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "f5387f3a0eeddf78f7e443bab925460e6127583b35e4abc38f6c3fdbc6951d7e",
+      "ported_sha256": "f5387f3a0eeddf78f7e443bab925460e6127583b35e4abc38f6c3fdbc6951d7e"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_32a3f37f5ef3015142a5_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "420178ef9e61debe3d8b425f96203bee19f09faaf5e5e5cb7feeed29ce68e8f0",
+      "ported_sha256": "420178ef9e61debe3d8b425f96203bee19f09faaf5e5e5cb7feeed29ce68e8f0"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_baca2c2d21cf59fc2d3c_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "b7ceb7b9383a914b768c29f7a7cf7faa900274045287a79c8062fb2f61fc5747",
+      "ported_sha256": "b7ceb7b9383a914b768c29f7a7cf7faa900274045287a79c8062fb2f61fc5747"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_3425d6511e4eab4896cd_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "89ceb70e3a37a841fa90b753ab7e1de3534c1d9fafefb0bbb9269113955b312c",
+      "ported_sha256": "89ceb70e3a37a841fa90b753ab7e1de3534c1d9fafefb0bbb9269113955b312c"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_f65e08f2c35db6ffe971_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "31a576ce2a8b4f89516cdcc75c05a003cb7f96cdab016344076e1efb71a16f26",
+      "ported_sha256": "31a576ce2a8b4f89516cdcc75c05a003cb7f96cdab016344076e1efb71a16f26"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_55a7b3c2baf155618309_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "d9ebe0dbbfe2a83b2c3844f846cea895270ea0629d7887faec61cb1ff33c6adb",
+      "ported_sha256": "d9ebe0dbbfe2a83b2c3844f846cea895270ea0629d7887faec61cb1ff33c6adb"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_e156ee45668b2455e46d_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "3b2f1a7c147d7fabe9e341bb4951574a6afcfdc6f1bc5080eefbcb72d9c36cc6",
+      "ported_sha256": "3b2f1a7c147d7fabe9e341bb4951574a6afcfdc6f1bc5080eefbcb72d9c36cc6"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_450bb0db3b79acafa419_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "bb2897d4185e46610a76c972c807bba37a0be560a6f85967afcf2fc467ec6b97",
+      "ported_sha256": "bb2897d4185e46610a76c972c807bba37a0be560a6f85967afcf2fc467ec6b97"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_4d40c98af90453032200_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "22bf4bf4c59a3542c8ac97238b78fa5e7437a54085a64f5227488a70c0aa0b3e",
+      "ported_sha256": "22bf4bf4c59a3542c8ac97238b78fa5e7437a54085a64f5227488a70c0aa0b3e"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_4d40c98af90453032200_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "a23dcd42e10dc629ce05be4fe88ba0206cf8773f441eca8ac6ec5f8e8f4fb079",
+      "ported_sha256": "a23dcd42e10dc629ce05be4fe88ba0206cf8773f441eca8ac6ec5f8e8f4fb079"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_c81addff1e986f49ec99_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "a48165f2f329cee329e6301f808f75167fc453eb942c63e549691352ee6309be",
+      "ported_sha256": "a48165f2f329cee329e6301f808f75167fc453eb942c63e549691352ee6309be"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/.clang-format",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "99f95d6fc74c1c415d567191bd66e4505d0915b2899602e105a61965ae152676",
+      "ported_sha256": "99f95d6fc74c1c415d567191bd66e4505d0915b2899602e105a61965ae152676"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_27eb88658ee4bdc4ae35_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "e453f3d627838bf0d4d92a2254caa8fb98545186e009de21d8e9a8e3c2538975",
+      "ported_sha256": "e453f3d627838bf0d4d92a2254caa8fb98545186e009de21d8e9a8e3c2538975"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_1a3d01a5826508d64a06_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "7654d04e4e31fda6f8fb15982cb4dcfefab86f6f06eaa8845eef7397f518c74d",
+      "ported_sha256": "7654d04e4e31fda6f8fb15982cb4dcfefab86f6f06eaa8845eef7397f518c74d"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_5970bfa6676087a3ce92_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "64d2754cce339b0433711757560bbdb5e446f1c81ebc8d2f8cf69af8ea2e2bb8",
+      "ported_sha256": "64d2754cce339b0433711757560bbdb5e446f1c81ebc8d2f8cf69af8ea2e2bb8"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_78fc9caafee16e2af047_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "882ca4083d03fb285a9ec127a150268d7b11be767a81df475a6bbe47a82bafb3",
+      "ported_sha256": "882ca4083d03fb285a9ec127a150268d7b11be767a81df475a6bbe47a82bafb3"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_f0b0248a8e7d3ad6047d_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "8fac9f2c8574d924d601fffbee8c70b8985d9cb2ffee48b211178d18b1332c1c",
+      "ported_sha256": "8fac9f2c8574d924d601fffbee8c70b8985d9cb2ffee48b211178d18b1332c1c"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_3342c82179fa758b0570_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "8e79488022932ded55d607abee7a28ad7e0cbcca5ec038aaecf2fb160c3a0c43",
+      "ported_sha256": "8e79488022932ded55d607abee7a28ad7e0cbcca5ec038aaecf2fb160c3a0c43"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_159ecba6294f1c73ed91_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "752e302a178d72c88846a65bcacd106d4422d04d274b72c80713353f5cb56f14",
+      "ported_sha256": "752e302a178d72c88846a65bcacd106d4422d04d274b72c80713353f5cb56f14"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_fefa1931e0ddadb74891_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "a9f8d873136ad7389b6c5b24c79a8887b5fd772a749846528b3679b5162dbccd",
+      "ported_sha256": "a9f8d873136ad7389b6c5b24c79a8887b5fd772a749846528b3679b5162dbccd"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_3cbdef34ce5b580c2216_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "b186249dd47182bb672ec95715d32b47f1fcc45528a8bebfd4cb98ae75ae2835",
+      "ported_sha256": "b186249dd47182bb672ec95715d32b47f1fcc45528a8bebfd4cb98ae75ae2835"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_fefa1931e0ddadb74891_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "ec48ed281400fccb7c929629b0b29e2b2bda65bbf53a03556f8099fdf56da8f0",
+      "ported_sha256": "ec48ed281400fccb7c929629b0b29e2b2bda65bbf53a03556f8099fdf56da8f0"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_b81854850bf4b769295c_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "3137e41be391af346a773a9762cc583809557864f67ef22e877232c66a8a2ebe",
+      "ported_sha256": "3137e41be391af346a773a9762cc583809557864f67ef22e877232c66a8a2ebe"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_46ef1a68db53b4c532e9_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "8f04beb6bf0f956c956b44f6636b4650c8de2ac4549c113047b745d4e9b20fd6",
+      "ported_sha256": "8f04beb6bf0f956c956b44f6636b4650c8de2ac4549c113047b745d4e9b20fd6"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_159ecba6294f1c73ed91_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "a95c9a2034016e6a2e51defcdb05ff504768ab1a145894c9f680aa7368430a66",
+      "ported_sha256": "a95c9a2034016e6a2e51defcdb05ff504768ab1a145894c9f680aa7368430a66"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_c51f69d9ac126bbaab36_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "3748212c95eff74c3204c748990d7ba00a75aa7b829657b316f7827c7528490c",
+      "ported_sha256": "3748212c95eff74c3204c748990d7ba00a75aa7b829657b316f7827c7528490c"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_27eb88658ee4bdc4ae35_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "7731b852bf4dceeb29a7b2cbd7b6487ad457997a96a7983ad399bd942e3c8faa",
+      "ported_sha256": "7731b852bf4dceeb29a7b2cbd7b6487ad457997a96a7983ad399bd942e3c8faa"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_78fc9caafee16e2af047_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "fa6ef1e1389d0c52587114020507c189747eab89dcbf708c750973c4e20a7ef5",
+      "ported_sha256": "fa6ef1e1389d0c52587114020507c189747eab89dcbf708c750973c4e20a7ef5"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_c8580552e73f2264f8eb_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "a89d7815eca4ac44d6856cddbbcf8491b5430b2d39f99614e3970829fcfa6bc9",
+      "ported_sha256": "a89d7815eca4ac44d6856cddbbcf8491b5430b2d39f99614e3970829fcfa6bc9"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_e156ee45668b2455e46d_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "6f9a4ef43945654db3f4d2d16054acd9f80ac5e92d2d4536934752b2dc758517",
+      "ported_sha256": "6f9a4ef43945654db3f4d2d16054acd9f80ac5e92d2d4536934752b2dc758517"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_46ef1a68db53b4c532e9_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "da7b3a35ca61b11cb9e9f9f469b9f25d63ae4c202fb3c4eec7859c7160e14dc7",
+      "ported_sha256": "da7b3a35ca61b11cb9e9f9f469b9f25d63ae4c202fb3c4eec7859c7160e14dc7"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_5970bfa6676087a3ce92_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "4ad368320b3e200af67c07101af170eac4e25dea85780235eb9076a6c3362c64",
+      "ported_sha256": "4ad368320b3e200af67c07101af170eac4e25dea85780235eb9076a6c3362c64"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_a226c899893599e679a3_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "a90a084f452d356161f34c78a214f6a1cbf0cc6eb7d391953e6aa07738dd407b",
+      "ported_sha256": "a90a084f452d356161f34c78a214f6a1cbf0cc6eb7d391953e6aa07738dd407b"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_f65e08f2c35db6ffe971_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "28f56a3be488961031ed2c3089f9d2c9bd7fb3bcec20d6b294ae2c5c4b70ff83",
+      "ported_sha256": "28f56a3be488961031ed2c3089f9d2c9bd7fb3bcec20d6b294ae2c5c4b70ff83"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_f2f0c7abbf10082a6996_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "986be24df2a62d7bf15a5d1bedb2dc8d09187c873aaf78b31efb9a7219103d64",
+      "ported_sha256": "986be24df2a62d7bf15a5d1bedb2dc8d09187c873aaf78b31efb9a7219103d64"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_55a7b3c2baf155618309_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "04dbba6898f17e5ddfc65f52c324fb84857b2b3e1a37b25b99faa696b8037045",
+      "ported_sha256": "04dbba6898f17e5ddfc65f52c324fb84857b2b3e1a37b25b99faa696b8037045"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_3220d37914678385a837_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "92a5c76861c999196a4740378df642a606e9b8c8ed0c90cf4e8fbba05ab41802",
+      "ported_sha256": "92a5c76861c999196a4740378df642a606e9b8c8ed0c90cf4e8fbba05ab41802"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_32a3f37f5ef3015142a5_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "f5ad745dab8f59d9efbf857b5b5dd8ad4dfed0cb1c415c03eb6ad5dcfaf306a6",
+      "ported_sha256": "f5ad745dab8f59d9efbf857b5b5dd8ad4dfed0cb1c415c03eb6ad5dcfaf306a6"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_b81854850bf4b769295c_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "706cd713ffa63f64bf06d7c6cf7ec16fb9e80d0b43e17646b33e19fe89349b68",
+      "ported_sha256": "706cd713ffa63f64bf06d7c6cf7ec16fb9e80d0b43e17646b33e19fe89349b68"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_585a5ea4cbdd07f1b2a8_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "a561f7a44391b5cd679a1c93bc386bb4ca86ba789d4f761e96723a21a8a1b8e2",
+      "ported_sha256": "a561f7a44391b5cd679a1c93bc386bb4ca86ba789d4f761e96723a21a8a1b8e2"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_a226c899893599e679a3_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "fc060cf18c6a865c6108dfdd196dcc0c920c9b5af75643e0eb3160ac23e9a848",
+      "ported_sha256": "fc060cf18c6a865c6108dfdd196dcc0c920c9b5af75643e0eb3160ac23e9a848"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_3220d37914678385a837_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "274430588428e7c5a3758fca0ff7fb896d7b35eb394d9b7f7cba626ca77b53f8",
+      "ported_sha256": "274430588428e7c5a3758fca0ff7fb896d7b35eb394d9b7f7cba626ca77b53f8"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_585a5ea4cbdd07f1b2a8_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "90b2798f1b6246c92cde1c1fe8ba3e3653b33213da4ed7239c46b0e783770509",
+      "ported_sha256": "90b2798f1b6246c92cde1c1fe8ba3e3653b33213da4ed7239c46b0e783770509"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_0de8fd0ee57885709a1c_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "df0d5b9d1738bd5490989ae86aff15a1a49da1103761048455198311c19b9543",
+      "ported_sha256": "df0d5b9d1738bd5490989ae86aff15a1a49da1103761048455198311c19b9543"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_3cbdef34ce5b580c2216_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "10e6be1b03e3fe69dda6e1317bae976eccb691e7c1a70017ceb42a6d4c2c6bbb",
+      "ported_sha256": "10e6be1b03e3fe69dda6e1317bae976eccb691e7c1a70017ceb42a6d4c2c6bbb"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_068a895d0c8fa77ed2f9_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "da6a1b132bd35dd90c13ec400d7039942ce8ed348fc9d3c302a206ac1bb69cdb",
+      "ported_sha256": "da6a1b132bd35dd90c13ec400d7039942ce8ed348fc9d3c302a206ac1bb69cdb"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_3342c82179fa758b0570_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "a49f903d67c2d4e0b60d1a19394c91407f7963409169d7d01f5ef38e13ab459a",
+      "ported_sha256": "a49f903d67c2d4e0b60d1a19394c91407f7963409169d7d01f5ef38e13ab459a"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_ffi_checks.h",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "d2a086d2a519b04a4593f7e7a802dc2e5e6b6bdd74c531afb8d019727eae4272",
+      "ported_sha256": "d2a086d2a519b04a4593f7e7a802dc2e5e6b6bdd74c531afb8d019727eae4272"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_450bb0db3b79acafa419_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "eafb11664a58356955da9b78f3e97f303c10208b5c31cad724cbf22685bca565",
+      "ported_sha256": "eafb11664a58356955da9b78f3e97f303c10208b5c31cad724cbf22685bca565"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_1a3d01a5826508d64a06_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "8b3e23081ee6581fc6e68a345736a9df89974b5773d0c4f45d64cbd34a1768e0",
+      "ported_sha256": "8b3e23081ee6581fc6e68a345736a9df89974b5773d0c4f45d64cbd34a1768e0"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_baca2c2d21cf59fc2d3c_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "5c6921c20121e7ab2d075fffd291adaaef51f21ae61a36071bfefced39c44a7a",
+      "ported_sha256": "5c6921c20121e7ab2d075fffd291adaaef51f21ae61a36071bfefced39c44a7a"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_245414df8449fb1825a1_kernel.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "974ba0d7b44b8223816c25c0b0a6b035f421d2104bf0833ea7dfadaa051ebbd9",
+      "ported_sha256": "974ba0d7b44b8223816c25c0b0a6b035f421d2104bf0833ea7dfadaa051ebbd9"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_f2f0c7abbf10082a6996_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "c03f88676d7cc539fa8eba01a6b8b19f733f13164bb961c53850d6681221aaf0",
+      "ported_sha256": "c03f88676d7cc539fa8eba01a6b8b19f733f13164bb961c53850d6681221aaf0"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_c51f69d9ac126bbaab36_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "be566744afddf0f116ab250aa5515f5bc42df2d7e508826d6d37e41e81bbfbbc",
+      "ported_sha256": "be566744afddf0f116ab250aa5515f5bc42df2d7e508826d6d37e41e81bbfbbc"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_245414df8449fb1825a1_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "6d440e0a90a6b527d725cb105caf4542f18ebcbe317a4cef3f9be48dd81cdd8a",
+      "ported_sha256": "6d440e0a90a6b527d725cb105caf4542f18ebcbe317a4cef3f9be48dd81cdd8a"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_e3643cae4c9fe94f434c_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "d605d6823cafabfd891ea88d44f2d5616c3cb049c6995c66f31728a3aa232b7a",
+      "ported_sha256": "d605d6823cafabfd891ea88d44f2d5616c3cb049c6995c66f31728a3aa232b7a"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_f39daf3dd3cf89844fc1_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "b67cf936691421372b4bde1917592de7e9d6db1743ba204b073da91d02e82460",
+      "ported_sha256": "b67cf936691421372b4bde1917592de7e9d6db1743ba204b073da91d02e82460"
+    },
+    {
+      "path": "flashinfer/cake_gdp_backend/csrc/cake_gdp_3425d6511e4eab4896cd_binding.cu",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "9a973fc169545c2e87a1c6a2faee6030bdc3166fc2dd5223661e323087de09bf",
+      "ported_sha256": "9a973fc169545c2e87a1c6a2faee6030bdc3166fc2dd5223661e323087de09bf"
+    },
+    {
+      "path": "flashinfer/trace/templates/gdp.py",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "c028cdb18e810cd60d76f081aa894ff89b1e873805f3beedf866e8d35eca0f35",
+      "ported_sha256": "2344aaa14af3c2aef4f45589b3d453cd13c8dd135282587c26e3971b6dfac495"
+    },
+    {
+      "path": "tests/gdn/test_cake_gdp_decode.py",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "435da2521394bcff9cd2732458b7f264975a0dd19d01af24215d0f56cb2b818c",
+      "ported_sha256": "435da2521394bcff9cd2732458b7f264975a0dd19d01af24215d0f56cb2b818c"
+    },
+    {
+      "path": "tests/gdn/test_cake_gdp_decode_api.py",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "045cdddd3df375f08ed92ff7e2b9e6263b4b131f74c6a761e0606ec813138e22",
+      "ported_sha256": "045cdddd3df375f08ed92ff7e2b9e6263b4b131f74c6a761e0606ec813138e22"
+    },
+    {
+      "path": "tests/gdn/test_helpers/cudnn_linear_attention.py",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "59d9bb7b2927814be73c55c70b53d994481597aafee59db2541e89d1dd32dfcf",
+      "ported_sha256": "59d9bb7b2927814be73c55c70b53d994481597aafee59db2541e89d1dd32dfcf"
+    },
+    {
+      "path": "tests/cake/__init__.py",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ported_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "tests/cake/test_helpers/__init__.py",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ported_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "tests/cake/test_helpers/cake_package.py",
+      "repo": "https://github.com/flashinfer-ai/flashinfer",
+      "commit": "b7a92c0e402eb93411191d79fbd382a59487241f",
+      "license": "Apache-2.0",
+      "upstream_sha256": "bcd1f6578bd9a7af4d9d0fe7d88764187e17892cc412c888aa48b038602afb24",
+      "ported_sha256": "bcd1f6578bd9a7af4d9d0fe7d88764187e17892cc412c888aa48b038602afb24"
+    },
+    {
+      "path": "tests/topk_varlen/test_topk_varlen.py",
+      "repo": "https://gitlab-master.nvidia.com/azuker/flashinfer",
+      "commit": "a74370ac97212f0d6cf9b0a621343dc435ca7032",
+      "license": "Apache-2.0",
+      "upstream_sha256": "13f6688394d4abd37cfc8baac5ea0900d0259ad3749681da883478eaf9aa74d4",
+      "ported_sha256": "13f6688394d4abd37cfc8baac5ea0900d0259ad3749681da883478eaf9aa74d4"
+    },
+    {
+      "path": "tests/topk_varlen/test_topk_varlen_concurrency.py",
+      "repo": "https://gitlab-master.nvidia.com/azuker/flashinfer",
+      "commit": "a74370ac97212f0d6cf9b0a621343dc435ca7032",
+      "license": "Apache-2.0",
+      "upstream_sha256": "9f01b04c724d7c3742dc9a6105adf2664b504e962e48bc03a39c61d37ed688ba",
+      "ported_sha256": "9f01b04c724d7c3742dc9a6105adf2664b504e962e48bc03a39c61d37ed688ba"
+    },
+    {
+      "path": "tests/topk_varlen/test_topk_varlen_serving.py",
+      "repo": "https://gitlab-master.nvidia.com/azuker/flashinfer",
+      "commit": "a74370ac97212f0d6cf9b0a621343dc435ca7032",
+      "license": "Apache-2.0",
+      "upstream_sha256": "46dc8d28f39f07890d0960e7295326edc176dc77e3f371a49ea393fa1e7cf225",
+      "ported_sha256": "46dc8d28f39f07890d0960e7295326edc176dc77e3f371a49ea393fa1e7cf225"
+    },
+    {
+      "path": "tests/topk_varlen/test_topk_varlen_gvr2.py",
+      "repo": "https://gitlab-master.nvidia.com/azuker/flashinfer",
+      "commit": "a74370ac97212f0d6cf9b0a621343dc435ca7032",
+      "license": "Apache-2.0",
+      "upstream_sha256": "260b3e8d21670710662859c50b74e18a292ec560167ea71d80a4b38da3da78e8",
+      "ported_sha256": "260b3e8d21670710662859c50b74e18a292ec560167ea71d80a4b38da3da78e8"
+    },
+    {
+      "path": "tests/sdsa/test_indexer.py",
+      "repo": "https://gitlab-master.nvidia.com/azuker/flashinfer",
+      "commit": "a74370ac97212f0d6cf9b0a621343dc435ca7032",
+      "license": "Apache-2.0",
+      "upstream_sha256": "aa27f40dca9cb89a8f26e1a3044a59dfc73acdbe793a7e88b2689011c8278696",
+      "ported_sha256": "aa27f40dca9cb89a8f26e1a3044a59dfc73acdbe793a7e88b2689011c8278696"
+    },
+    {
+      "path": "tests/sdsa/test_token_sparse.py",
+      "repo": "https://gitlab-master.nvidia.com/azuker/flashinfer",
+      "commit": "a74370ac97212f0d6cf9b0a621343dc435ca7032",
+      "license": "Apache-2.0",
+      "upstream_sha256": "1b9a94b743ea92b85dbb9aae3bbe6397e9b16fa1496ed5e613911d6ef521ed37",
+      "ported_sha256": "687142649a5c99f9997ec700e318704c0fb4f82fb725353dd85e87d5ec460c42"
+    },
+    {
+      "path": "tests/sdsa/__init__.py",
+      "repo": "https://gitlab-master.nvidia.com/azuker/flashinfer",
+      "commit": "a74370ac97212f0d6cf9b0a621343dc435ca7032",
+      "license": "Apache-2.0",
+      "upstream_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ported_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "flashinfer/topk_varlen/__init__.py",
+      "repo": "https://gitlab-master.nvidia.com/azuker/flashinfer",
+      "commit": "a74370ac97212f0d6cf9b0a621343dc435ca7032",
+      "license": "Apache-2.0",
+      "upstream_sha256": "33e6b36541369436abfd503ea04c6b6c4699d99844ec633ebc6c0912fbd212c9",
+      "ported_sha256": "33e6b36541369436abfd503ea04c6b6c4699d99844ec633ebc6c0912fbd212c9"
+    },
+    {
+      "path": "flashinfer/topk_varlen/topk_varlen.py",
+      "repo": "https://gitlab-master.nvidia.com/azuker/flashinfer",
+      "commit": "a74370ac97212f0d6cf9b0a621343dc435ca7032",
+      "license": "Apache-2.0",
+      "upstream_sha256": "683bcad174814b97b00c24ef7472b821e1c9057a864fec3409975dd2c576ee97",
+      "ported_sha256": "683bcad174814b97b00c24ef7472b821e1c9057a864fec3409975dd2c576ee97"
+    },
+    {
+      "path": "flashinfer/sdsa/indexer.py",
+      "repo": "https://gitlab-master.nvidia.com/azuker/flashinfer",
+      "commit": "a74370ac97212f0d6cf9b0a621343dc435ca7032",
+      "license": "Apache-2.0",
+      "upstream_sha256": "19df6ecb6fced3247ce5bf3f0b4c0846bfaff50fe8c40729a5fc3195ebfa6581",
+      "ported_sha256": "19df6ecb6fced3247ce5bf3f0b4c0846bfaff50fe8c40729a5fc3195ebfa6581"
+    },
+    {
+      "path": "flashinfer/sdsa/indexer_triton.py",
+      "repo": "https://gitlab-master.nvidia.com/azuker/flashinfer",
+      "commit": "a74370ac97212f0d6cf9b0a621343dc435ca7032",
+      "license": "Apache-2.0",
+      "upstream_sha256": "59553cba499a15da86b40750be5f3c94d79150b60b21e384dbb380ae2c69f1f9",
+      "ported_sha256": "59553cba499a15da86b40750be5f3c94d79150b60b21e384dbb380ae2c69f1f9"
+    },
+    {
+      "path": "flashinfer/sdsa/indexer_sm100.py",
+      "repo": "https://gitlab-master.nvidia.com/azuker/flashinfer",
+      "commit": "a74370ac97212f0d6cf9b0a621343dc435ca7032",
+      "license": "Apache-2.0",
+      "upstream_sha256": "c14be44d4105727430e934ebf60bf64f0a6054328e2a2ca9233b2d71dbc4da14",
+      "ported_sha256": "c14be44d4105727430e934ebf60bf64f0a6054328e2a2ca9233b2d71dbc4da14"
+    },
+    {
+      "path": "flashinfer/sdsa/__init__.py",
+      "repo": "https://gitlab-master.nvidia.com/azuker/flashinfer",
+      "commit": "a74370ac97212f0d6cf9b0a621343dc435ca7032",
+      "license": "Apache-2.0",
+      "upstream_sha256": "8c32cec52f34fad9d7d5634c7fd55a4d7d94417db736f28c69dea8c080806045",
+      "ported_sha256": "8c32cec52f34fad9d7d5634c7fd55a4d7d94417db736f28c69dea8c080806045"
+    },
+    {
+      "path": "flashinfer/sdsa/token_sparse.py",
+      "repo": "https://gitlab-master.nvidia.com/azuker/flashinfer",
+      "commit": "a74370ac97212f0d6cf9b0a621343dc435ca7032",
+      "license": "Apache-2.0",
+      "upstream_sha256": "e78ee724a25a19a47a65268f65705dad28dc515c7362776d2ea4f7ef2e2a30a3",
+      "ported_sha256": "e78ee724a25a19a47a65268f65705dad28dc515c7362776d2ea4f7ef2e2a30a3"
+    },
+    {
+      "path": "flashinfer/sdsa/shapes.py",
+      "repo": "https://gitlab-master.nvidia.com/azuker/flashinfer",
+      "commit": "a74370ac97212f0d6cf9b0a621343dc435ca7032",
+      "license": "Apache-2.0",
+      "upstream_sha256": "38d78e43c15b9a7d2b4edd2c5d6883329713f78a85800f5421403bf443de519f",
+      "ported_sha256": "38d78e43c15b9a7d2b4edd2c5d6883329713f78a85800f5421403bf443de519f"
+    },
+    {
+      "path": "flashinfer/topk_varlen/kernels/gvr2_topk_host.py",
+      "repo": "https://gitlab-master.nvidia.com/azuker/flashinfer",
+      "commit": "a74370ac97212f0d6cf9b0a621343dc435ca7032",
+      "license": "Apache-2.0",
+      "upstream_sha256": "7d96c878fddf93687dc16864297961ac302c0d829d40cb97e56dc9bd51c00c76",
+      "ported_sha256": "7d96c878fddf93687dc16864297961ac302c0d829d40cb97e56dc9bd51c00c76"
+    },
+    {
+      "path": "flashinfer/cute_dsl/launch.py",
+      "repo": "https://gitlab-master.nvidia.com/azuker/flashinfer",
+      "commit": "a74370ac97212f0d6cf9b0a621343dc435ca7032",
+      "license": "Apache-2.0",
+      "upstream_sha256": "e8de51ee9513bc3d817f7dfa8092843bce399624407e0af6907323e014f10bb1",
+      "ported_sha256": "e8de51ee9513bc3d817f7dfa8092843bce399624407e0af6907323e014f10bb1"
+    },
+    {
+      "path": "flashinfer/trace/templates/sdsa.py",
+      "repo": "https://gitlab-master.nvidia.com/azuker/flashinfer",
+      "commit": "a74370ac97212f0d6cf9b0a621343dc435ca7032",
+      "license": "Apache-2.0",
+      "upstream_sha256": "df91590772d33bcd2b330a7896d39820f28705a004c01a4d4ba7a2c3b5d5fcda",
+      "ported_sha256": "df91590772d33bcd2b330a7896d39820f28705a004c01a4d4ba7a2c3b5d5fcda"
+    }
+  ],
+  "adaptations": [
+    "Add opt-out fast math parameter to gen_jit_spec; preserve defaults for existing kernels.",
+    "Export GDP facades and cuDNN GDP entry point.",
+    "Package Cake build.json and sealed CUDA source closure.",
+    "Add opt-in NT4 frontend dependencies without upgrading the base dependency set.",
+    "Register GDP and SDSA trace modules.",
+    "Supply the missing SDSA physical-slot NVFP4 gather kernel, preserving K linear scales, HND V scale swizzle, independent K/V slots, padding and the FP8 normalization factor of six.",
+    "Keep checksum-sealed GDP CUDA sources out of formatting hooks.",
+    "Adapt the n=1 GDP test to call the imported cuDNN GDN entry point; the existing GDN public dispatch stays unchanged.",
+    "Trace GDP MTP and preserve asymmetric K=128/V=64 geometry in prefill trace initializers, references and examples.",
+    "Add tests for asymmetric FP32 state, partial gather tiles and the JIT precision option, plus a synthetic kernel benchmark."
+  ],
+  "runtime_contract": {
+    "torch": "2.13.0+cu130",
+    "triton": "3.7.1",
+    "nvidia-cutlass-dsl": "4.8.0",
+    "nvidia-cudnn-frontend": "1.31.0",
+    "apache-tvm-ffi": "0.1.11",
+    "dependency_policy": "Optional nt4 extra; exact CUDA and other serving pins remain in the Gym step-1 contract.",
+    "cache_policy": "Cake source closures are SHA-256 sealed and named by closure hash. SDSA uses the existing source-keyed CuTe cache with the launch helper in its key; the gather kernel uses Triton source caching."
+  },
+  "integration_boundary": [
+    "No vLLM model/runner, NVFP4 MoE, ReplaySSM or PD/refit integration is performed by this port.",
+    "The Gym step-1 source pins remain an immutable baseline; advance the FlashInfer pin after committing/publishing this port for a container build."
+  ]
+}
