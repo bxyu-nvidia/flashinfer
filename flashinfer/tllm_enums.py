@@ -77,7 +77,8 @@ class ActivationType(IntEnum):
     GegluTanh = 8
     Identity = 9
     Situ = 10
-    InvalidType = 11
+    Relu2Clamp = 11  # NT4: BF16 tanh clamp, ReLU², router weight before FC2.
+    InvalidType = 12
 
     # Eval-safe repr — see ``RoutingMethodType.__repr__``.
     def __repr__(self) -> str:

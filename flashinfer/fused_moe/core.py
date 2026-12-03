@@ -6305,6 +6305,12 @@ def trtllm_fp4_block_scale_moe(
         Activation type (default ``3`` — Swiglu).  ``3`` Swiglu; ``4`` Geglu;
         ``6`` Relu2; ``7`` SwigluStep; ``9`` Identity.  ``10`` SiTU computes
         ``beta*tanh(x0/beta) * alpha*tanh(x1/alpha)*sigmoid(x1)``.
+        ``11`` Relu2Clamp (NT4) requires per-token NVFP4, non-gated weights,
+        no biases, and a per-expert ``gemm1_clamp_limit`` (zero disables clamp).
+        It rounds FC1 to BF16, applies ``c*tanh(x/c)``, ReLU squared, then
+        routing weights, with BF16 rounding after each stage, before FC2
+        quantization. Set ``output1_scale_scalar`` to the FC1 weight decode
+        scale. Deferred outputs carry unit routing weights.
     per_token_scale : Optional[torch.Tensor]
         ``[seq_len]`` per-token scaling factors, ``float32``.
     output : Optional[torch.Tensor]
@@ -6386,7 +6392,7 @@ def trtllm_fp4_block_scale_moe(
         top_k,
         num_tokens=hidden_states.shape[0],
     )
-    return get_trtllm_moe_sm100_module().trtllm_fp4_block_scale_moe(
+    result = get_trtllm_moe_sm100_module().trtllm_fp4_block_scale_moe(
         RoutingInputMode.FromLogits,
         routing_logits,
         None,
@@ -6429,6 +6435,10 @@ def trtllm_fp4_block_scale_moe(
         valid_intermediate_size,
         hidden_states_scale_layout,
     )
+
+    if activation_type == ActivationType.Relu2Clamp and not do_finalize:
+        result = [result[0], torch.ones_like(result[1]), *result[2:]]
+    return result
 
 
 @flashinfer_api(trace=trtllm_fp4_block_scale_routed_moe_trace)
@@ -6584,6 +6594,12 @@ def trtllm_fp4_block_scale_routed_moe(
         Activation type (default ``3`` — Swiglu).
         ``10`` SiTU computes
         ``beta*tanh(x0/beta) * alpha*tanh(x1/alpha)*sigmoid(x1)``.
+        ``11`` Relu2Clamp (NT4) requires per-token NVFP4, non-gated weights,
+        no biases, and a per-expert ``gemm1_clamp_limit`` (zero disables clamp).
+        It rounds FC1 to BF16, applies ``c*tanh(x/c)``, ReLU squared, then
+        routing weights, with BF16 rounding after each stage, before FC2
+        quantization. Set ``output1_scale_scalar`` to the FC1 weight decode
+        scale. Deferred outputs carry unit routing weights.
     per_token_scale : Optional[torch.Tensor]
         ``[seq_len]`` per-token scaling factors, float32.
     output : Optional[torch.Tensor]
@@ -6637,6 +6653,9 @@ def trtllm_fp4_block_scale_routed_moe(
         Return shape depends on ``do_finalize`` and ``gemm1_lora_delta``;
         see :func:`trtllm_bf16_routed_moe` for the table.
     """
+    if activation_type == ActivationType.Relu2Clamp and gemm1_lora_delta is not None:
+        raise ValueError("NT4 Relu2Clamp does not support gemm1_lora_delta")
+
     topk_ids_tensor, topk_weights, routing_mode = _split_precomputed_routing(topk_ids)
 
     _nfse = _validate_fused_shared_experts(
@@ -6670,7 +6689,7 @@ def trtllm_fp4_block_scale_routed_moe(
             gemm1_lora_delta.to(torch.float32) * inv_dequant_ab[..., None]
         ).to(gemm1_lora_delta.dtype)
 
-    return get_trtllm_moe_sm100_module().trtllm_fp4_block_scale_moe(
+    result = get_trtllm_moe_sm100_module().trtllm_fp4_block_scale_moe(
         routing_mode,
         None,
         topk_ids_tensor,
@@ -6713,6 +6732,10 @@ def trtllm_fp4_block_scale_routed_moe(
         valid_intermediate_size,
         hidden_states_scale_layout,
     )
+
+    if activation_type == ActivationType.Relu2Clamp and not do_finalize:
+        result = [result[0], torch.ones_like(result[1]), *result[2:]]
+    return result
 
 
 @flashinfer_api(trace=trtllm_mxint4_block_scale_moe_trace)

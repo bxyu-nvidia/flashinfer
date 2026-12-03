@@ -173,7 +173,8 @@ enum class ActivationType : int64_t {
   GegluTanh = 8,
   Identity = 9,
   Situ = 10,
-  InvalidType = 11,  // Must be last
+  Relu2Clamp = 11,
+  InvalidType = 12,  // Must be last
 };
 
 inline std::string serializeActivationType(ActivationType activationType) {
@@ -200,6 +201,8 @@ inline std::string serializeActivationType(ActivationType activationType) {
       return "GegluTanh";
     case ActivationType::Situ:
       return "Situ";
+    case ActivationType::Relu2Clamp:
+      return "Relu2Clamp";
     default:
       return "InvalidActivationType";  // TODO throw error
   };
@@ -418,6 +421,7 @@ struct MoEWorkspace {
   void* token_scales = nullptr;
   // consumed by Gemm2 kernel
   void* token_scales_fc2 = nullptr;
+  void* nt4_permuted_token_scales = nullptr;
 
   int32_t* cta_idx_xy_to_batch_idx = nullptr;
   int32_t* cta_idx_xy_to_mn_limit = nullptr;

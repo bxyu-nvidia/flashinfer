@@ -23,6 +23,7 @@
 #include "flashinfer/trtllm/batched_gemm/trtllmGen_bmm_export/trtllm/gen/SfLayoutDecl.h"
 #include "flashinfer/trtllm/fused_moe/DevKernel.h"
 #include "flashinfer/trtllm/fused_moe/RoutingKernel.h"
+#include "flashinfer/trtllm/fused_moe/nt4_activation.cuh"
 #include "flashinfer/trtllm/fused_moe/runner.h"
 #include "tensorrt_llm/common/envUtils.h"
 #include "tensorrt_llm/kernels/quantization.h"
@@ -131,6 +132,7 @@ static inline EltwiseActType activationTypeToEltwiseActType(ActivationType actTy
     case ActivationType::Relu2:
       return EltwiseActType::Relu2;
     case ActivationType::Identity:
+    case ActivationType::Relu2Clamp:
       return EltwiseActType::None;
     default:
       FLASHINFER_CHECK(false, "Unsupported eltwise activation type ",
@@ -201,7 +203,7 @@ tensorrt_llm::kernels::TrtllmGenBatchedGemmRunnerOptions getOptions(
         .eltwiseActType = actType,
         .deepSeekFp8 = useDeepSeekFp8,
         .fusedAct = false,
-        .routeAct = true,
+        .routeAct = activationType != ActivationType::Relu2Clamp,
         .staticBatch = false,
         .transposeMmaOutput = true,
         .tileSize = tileTokensDim,
@@ -263,10 +265,12 @@ void Runner::run(void* hiddenState, void* hiddenStateScale, void* weights, void*
   mRunner.run(numTokens, intermediateSizeFactor * intermediateSize, hiddenSize, {}, numTokens,
               numExperts, maxNumCtasInBatchDim, hiddenState, hiddenStateScale, weights,
               weightsScale, perTokenScales, perChannelScales, outputScalesScalar,
-              outputScalesGateScalar, reinterpret_cast<float const*>(ptrBias), ptrAlpha, ptrBeta,
-              ptrClampLimit, output, outputScale, permutedIdxToTokenIdx, ptrTotalNumPaddedTokens,
-              ptrCtaIdxXyToBatchIdx, ptrCtaIdxXyToMnLimit, ptrNumNonExitingCtas,
-              permutedIdxToBiasRowIdx, bmm1Workspace, stream, device, configIndex, enable_pdl,
+              mActType == ActivationType::Relu2Clamp ? nullptr : outputScalesGateScalar,
+              reinterpret_cast<float const*>(ptrBias), ptrAlpha, ptrBeta, ptrClampLimit, output,
+              outputScale, mActType == ActivationType::Relu2Clamp ? nullptr : permutedIdxToTokenIdx,
+              ptrTotalNumPaddedTokens, ptrCtaIdxXyToBatchIdx, ptrCtaIdxXyToMnLimit,
+              ptrNumNonExitingCtas, permutedIdxToBiasRowIdx, bmm1Workspace, stream, device,
+              configIndex, enable_pdl,
               /* validM */ -1, validN, validK);
 }
 
@@ -454,6 +458,11 @@ Runner::Runner(btg::Dtype dtypeAct, btg::Dtype dtypeWeights, bool useDeepSeekFp8
       mGemm2(Gemm2::Runner(dtypeAct, dtypeWeights, btg::Dtype::Bfloat16, useDeepSeekFp8,
                            tileTokensDim, useShuffledMatrix, weightLayout, usePerTokenScalingGemm2,
                            usePerChannelScalingGemm2)) {
+  if (activationType == ActivationType::Relu2Clamp) {
+    FLASHINFER_CHECK(dtypeAct == btg::Dtype::E2m1 && dtypeWeights == btg::Dtype::E2m1 &&
+                         usePerTokenScalingGemm1 && usePerTokenScalingGemm2,
+                     "NT4 Relu2Clamp requires per-token NVFP4 activations and weights");
+  }
   auto const& gemm1PassingIndices = mPermuteGemm1.getPassingConfigIndices();
   auto const& gemm2PassingIndices = mGemm2.getPassingConfigIndices();
 
@@ -529,7 +538,7 @@ void Runner::setOpsData(MoERunnerArgs const& args, MoEWorkspace const& workspace
     finalizeData.outPtr = args.output;
     finalizeData.inDqSfsPtr = workspace.gemm2_output_scale;
     finalizeData.outDqSfsPtr = args.output_scale;
-    if (args.mUseRoutingScalesOnInput) {
+    if (args.mUseRoutingScalesOnInput || args.activation_type == ActivationType::Relu2Clamp) {
       finalizeData.expertWeightsPtr = nullptr;
     } else {
       finalizeData.expertWeightsPtr = workspace.expert_weights;
@@ -696,15 +705,35 @@ void Runner::run(MoERunnerArgs const& args, MoEWorkspace const& workspace, int d
                                          : nullptr;
   // DeepSeek FP8 activates in a separate kernel (see below), which owns the SwiGLU OAI controls.
   // Keep them out of the FC1 GEMM there so they can only ever be applied once.
+  bool const nt4 = args.activation_type == ActivationType::Relu2Clamp;
   bool const useUnfusedActivation = args.mDtypeElt == btg::Dtype::E4m3 && args.mUseDeepSeekFp8;
   float* const gemm1Alpha = useUnfusedActivation ? nullptr : args.gemm1_alpha;
   float* const gemm1Beta = useUnfusedActivation ? nullptr : args.gemm1_beta;
-  float* const gemm1ClampLimit = useUnfusedActivation ? nullptr : args.gemm1_clamp_limit;
+  float* const gemm1ClampLimit = (useUnfusedActivation || nt4) ? nullptr : args.gemm1_clamp_limit;
+  void* fc1Input = args.hidden_states;
+  void* fc1TokenScales = args.gemm1_per_channel_weight_scale == nullptr ? workspace.token_scales
+                                                                        : args.hidden_states_scale;
+  if (nt4) {
+    auto const sfLayout = mPermuteGemm1.mRunner.getSfLayoutB(config.gemm1Config);
+    int32_t const sfRows = sfLayout == btg::SfLayout::R128c4 ? 128
+                           : sfLayout == btg::SfLayout::R8c4 ? 8
+                                                             : 0;
+    FLASHINFER_CHECK(sfRows != 0 || sfLayout == btg::SfLayout::Linear,
+                     "Unsupported NT4 FC1 scale layout");
+    flashinfer::launch_nt4_permute_nvfp4(
+        args.hidden_states, args.hidden_states_scale, workspace.token_scales,
+        workspace.expanded_idx_to_permuted_idx, workspace.permuted_hidden_states,
+        workspace.permuted_hidden_states_scale, workspace.nt4_permuted_token_scales,
+        static_cast<int64_t>(args.num_tokens) * totalExpertsPerToken, totalExpertsPerToken,
+        args.hidden_size, sfRows, stream);
+    sync_check_cuda_error(stream);
+    fc1Input = workspace.permuted_hidden_states;
+    hidden_states_scale_linear = workspace.permuted_hidden_states_scale;
+    fc1TokenScales = workspace.nt4_permuted_token_scales;
+  }
   mPermuteGemm1.run(
-      args.hidden_states, hidden_states_scale_linear, args.gemm1_weights, args.gemm1_weights_scale,
-      args.gemm1_per_channel_weight_scale == nullptr ? workspace.token_scales
-                                                     : args.hidden_states_scale,
-      args.gemm1_per_channel_weight_scale, args.output1_scales_scalar,
+      fc1Input, hidden_states_scale_linear, args.gemm1_weights, args.gemm1_weights_scale,
+      fc1TokenScales, args.gemm1_per_channel_weight_scale, args.output1_scales_scalar,
       args.output1_scales_gate_scalar, args.gemm1_bias, gemm1Alpha, gemm1Beta, gemm1ClampLimit,
       permutedIdxToBiasRowIdx, workspace.gemm1_output, workspace.gemm1_output_scale,
       totalExpertsPerToken, args.hidden_size, args.intermediate_size, totalLocalExperts,
@@ -712,6 +741,16 @@ void Runner::run(MoERunnerArgs const& args, MoEWorkspace const& workspace, int d
       workspace.total_num_padded_tokens, workspace.cta_idx_xy_to_batch_idx,
       workspace.cta_idx_xy_to_mn_limit, workspace.bmm1_workspace, args.mUseRoutingScalesOnInput,
       device, stream, config.gemm1Config, enable_pdl, validHiddenSize, validIntermediateSize);
+
+  if (nt4) {
+    FLASHINFER_CHECK(args.gemm1_clamp_limit != nullptr, "NT4 requires per-expert clamp values");
+    flashinfer::launch_nt4_relu2_route(
+        workspace.gemm1_output, workspace.expert_weights, args.mDtypeExpW == btg::Dtype::Fp32,
+        workspace.expanded_idx_to_permuted_idx, workspace.cta_idx_xy_to_batch_idx,
+        args.gemm1_clamp_limit, static_cast<int64_t>(args.num_tokens) * totalExpertsPerToken,
+        args.intermediate_size, workspace.ProjUpTileN, stream);
+    sync_check_cuda_error(stream);
+  }
 
   // We do not fuse activation with FC1 for DeepSeek FP8 due to the weights shuffling constraint.
   void* gemm2_input = workspace.gemm1_output;

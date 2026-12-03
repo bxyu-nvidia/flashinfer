@@ -949,3 +949,47 @@ def test_prerouted_nvfp4_scale_tiles_mask_padding_and_replay(columns, offset):
     output.fill_(0x55)
     graph.replay()
     assert torch.equal(output[index], reference)
+
+
+@pytest.mark.parametrize("tokens", [1, 129])
+def test_nt4_uses_identity_bf16_fc1_before_activation(tokens):
+    """Do not fuse NT4 across its observable BF16 rounding boundaries."""
+    pair = map_trtllm_nvfp4_moe_tactic(
+        [-1, -1],
+        activation_type=int(ActivationType.Relu2Clamp),
+        num_tokens=tokens,
+        top_k=2,
+        num_local_experts=4,
+        use_per_token_sf_b=True,
+        has_gemm1_clamp_limit=True,
+    )
+    fc1, fc2 = pair.fc1.cfg.build(), pair.fc2.cfg.build()
+    assert not fc1.has_epilogue_quant
+    assert fc1.dtype_c == int(DType.BF16)
+    assert fc1.has_per_token_sf_b and fc2.has_per_token_sf_b
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA GPU required")
+@_requires_sm100_prims_ts
+@pytest.mark.parametrize("dtype", [torch.float32, torch.bfloat16])
+def test_nt4_activation_preserves_rounding_and_off_rank_routes(dtype):
+    """FP32 routing must survive until multiplication; off-rank rows stay untouched."""
+    from flashinfer.jit.fused_moe import gen_trtllm_gen_fused_moe_sm100_module
+
+    module = gen_trtllm_gen_fused_moe_sm100_module().build_and_load()
+    values = torch.linspace(-8, 8, 4 * 512, device="cuda").reshape(4, 512).bfloat16()
+    expected = values.clone()
+    weights = torch.tensor([0.01379, 0.87651, 0, 1], device="cuda", dtype=dtype)
+    mapping = torch.tensor([2, 0, 3, -1], device="cuda", dtype=torch.int32)
+    tile_experts = torch.tensor([1, 0], device="cuda", dtype=torch.int32)
+    clamps = torch.tensor([0.0, 0.25], device="cuda")
+    for route, row in enumerate([2, 0, 3]):
+        value = expected[row].float()
+        if row < 2:
+            value = (0.25 * torch.tanh(value / 0.25)).bfloat16().float()
+        value = value.relu().square().bfloat16().float()
+        expected[row] = (value * weights[route].float()).bfloat16()
+    module.trtllm_moe_run_nt4_activation(
+        values, weights, mapping, tile_experts, clamps, 2
+    )
+    torch.testing.assert_close(values, expected, rtol=0, atol=0)
