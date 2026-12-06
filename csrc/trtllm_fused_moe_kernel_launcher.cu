@@ -1290,7 +1290,11 @@ class Bf16MoeLauncher : public FusedMoeLauncher {
     check_optional_per_expert_float_tensor(gemm1_alpha, "gemm1_alpha");
     check_optional_per_expert_float_tensor(gemm1_beta, "gemm1_beta");
     check_optional_per_expert_float_tensor(gemm1_clamp_limit, "gemm1_clamp_limit");
-    if (gemm1_alpha.has_value() || gemm1_beta.has_value() || gemm1_clamp_limit.has_value()) {
+    if (activation_type == ActivationType::Relu2Clamp) {
+      TVM_FFI_ICHECK(gemm1_clamp_limit.has_value()) << "NT4 requires per-expert clamp values";
+      TVM_FFI_ICHECK(!gemm1_alpha.has_value() && !gemm1_beta.has_value() && !gemm1_bias.has_value())
+          << "NT4 does not support bias or alpha/beta";
+    } else if (gemm1_alpha.has_value() || gemm1_beta.has_value() || gemm1_clamp_limit.has_value()) {
       TVM_FFI_ICHECK(activation_type == ActivationType::Swiglu)
           << "gemm1_alpha, gemm1_beta, and gemm1_clamp_limit are only supported for "
              "ActivationType::Swiglu.";
@@ -1322,6 +1326,14 @@ class Bf16MoeLauncher : public FusedMoeLauncher {
     gemm2_output = alloc_tensor({max_num_padded_tokens_gemm2, hidden_size_output}, dl_bfloat16,
                                 hidden_states.device());
 
+    if (activation_type == ActivationType::Relu2Clamp) {
+      int32_t const input_rows =
+          tensorrt_llm::kernels::trtllmgen_moe::Routing::maybeGetMinTokenCount(
+              max_num_padded_tokens, args->hidden_size, btg::dtypeGetNumBits(btg::Dtype::Bfloat16));
+      nt4_input =
+          alloc_tensor({input_rows, args->hidden_size}, dl_bfloat16, hidden_states.device());
+      workspace.permuted_hidden_states = nt4_input.data_ptr();
+    }
     workspace.hidden_states_scale_linear = nullptr;
     workspace.gemm1_output = gemm1_output.data_ptr();
     workspace.gemm1_output_scale = nullptr;
@@ -1353,6 +1365,8 @@ class Bf16MoeLauncher : public FusedMoeLauncher {
                                     int64_t moe_tactic) {
     ffi::CUDADeviceGuard device_guard(hidden_states.device().device_id);
     TVM_FFI_ICHECK(args->do_finalize) << "BF16 DA bodies require finalized output.";
+    TVM_FFI_ICHECK(activation_type != ActivationType::Relu2Clamp)
+        << "NT4 requires the ordinary BF16 MoE body with its permutation and clamp buffers.";
     bind_routing_metadata(routing_metadata);
     args->mDtypeExpW = routing_metadata.expert_weights.dtype() == dl_float32 ? btg::Dtype::Fp32
                                                                              : btg::Dtype::Bfloat16;
@@ -1366,6 +1380,8 @@ class Bf16MoeLauncher : public FusedMoeLauncher {
                    BF16DABodyBuffers const& prepared, int64_t moe_tactic, bool enable_pdl) {
     ffi::CUDADeviceGuard device_guard(hidden_states.device().device_id);
     TVM_FFI_ICHECK(args->do_finalize) << "BF16 DA bodies require finalized output.";
+    TVM_FFI_ICHECK(activation_type != ActivationType::Relu2Clamp)
+        << "NT4 requires the ordinary BF16 MoE body with its permutation and clamp buffers.";
     bind_routing_metadata(routing_metadata);
     args->mDtypeExpW = routing_metadata.expert_weights.dtype() == dl_float32 ? btg::Dtype::Fp32
                                                                              : btg::Dtype::Bfloat16;
@@ -1412,6 +1428,7 @@ class Bf16MoeLauncher : public FusedMoeLauncher {
   }
 
  private:
+  Tensor nt4_input;
   TensorView expert_weights;
   TensorView expert_indices;
   Optional<TensorView> gemm1_alpha;

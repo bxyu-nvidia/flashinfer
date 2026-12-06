@@ -1825,3 +1825,112 @@ def test_situ_mxfp4_mxfp8_logits_match_pre_routed(alpha_value, beta_value, clamp
             )
         ),
     )
+
+
+@pytest.mark.parametrize(
+    "backend,placement",
+    [("trtllm", "full"), ("trtllm", "ep8"), ("prims", "full"), ("prims", "resident")],
+)
+@pytest.mark.parametrize("clamp", [0.0, 0.5])
+def test_nt4_bf16_route_before_fc2(backend, placement, clamp):
+    """NT4's BF16 rounding/route order survives EP, DWDP and graph replay."""
+    if (
+        not torch.cuda.is_available()
+        or get_compute_capability(torch.device("cuda"))[0] != 10
+    ):
+        pytest.skip("requires SM100/SM103")
+    if backend == "prims" and not is_prims_ts_available():
+        pytest.skip("Prims-TS dependencies are unavailable")
+    torch.manual_seed(43)
+    device = "cuda"
+    tokens, hidden, intermediate, experts, top_k = 17, 512, 512, 8, 2
+    x = torch.randn(tokens, hidden, device=device).bfloat16()
+    w1 = (
+        torch.randn(experts, intermediate, hidden, device=device) / hidden**0.5
+    ).bfloat16()
+    w2 = (
+        torch.randn(experts, hidden, intermediate, device=device) / intermediate**0.5
+    ).bfloat16()
+    ids = (
+        torch.tensor([[3, 1], [0, 7], [6, 3]], device=device, dtype=torch.int32)
+        .repeat(6, 1)[:tokens]
+        .contiguous()
+    )
+    weights = torch.rand(tokens, top_k, device=device, dtype=torch.float32) * 0.8 + 0.1
+    offset, local_experts = (3, 1) if placement == "ep8" else (0, experts)
+    clamps = torch.full((local_experts,), clamp, device=device)
+
+    def pack(weight):
+        return torch.stack(
+            [
+                convert_to_block_layout(shuffle_matrix_a(w.view(torch.uint8), 64), 128)
+                for w in weight
+            ]
+        ).view(torch.bfloat16)
+
+    packed_w1 = pack(w1[offset : offset + local_experts])
+    packed_w2 = pack(w2[offset : offset + local_experts])
+    resident_args = {}
+    if placement == "resident":
+        # Remote weights occupy the ordinary buffers; local weights must come
+        # from the resident shard even when its ordinary slot contains garbage.
+        resident_args = dict(
+            resident_gemm1_weights=packed_w1[2:4].clone(),
+            resident_gemm2_weights=packed_w2[2:4].clone(),
+            resident_expert_offset=2,
+        )
+        packed_w1[2:4].fill_(float("nan"))
+        packed_w2[2:4].fill_(float("nan"))
+    op = prims_ts_bf16_routed_moe if backend == "prims" else trtllm_bf16_routed_moe
+
+    def call(finalize=True):
+        return op(
+            topk_ids=(ids, weights),
+            hidden_states=x,
+            gemm1_weights=packed_w1,
+            gemm2_weights=packed_w2,
+            num_experts=experts,
+            top_k=top_k,
+            n_group=None,
+            topk_group=None,
+            intermediate_size=intermediate,
+            local_expert_offset=offset,
+            local_num_experts=local_experts,
+            routing_method_type=1,
+            use_shuffled_weight=True,
+            weight_layout=WeightLayout.BlockMajorK,
+            activation_type=ActivationType.Relu2Clamp,
+            gemm1_clamp_limit=clamps,
+            do_finalize=finalize,
+            enable_pdl=False,
+            **resident_args,
+        )
+
+    def reference():
+        result = torch.zeros_like(x, dtype=torch.float32)
+        for slot in range(top_k):
+            for expert in range(offset, offset + local_experts):
+                selected = ids[:, slot] == expert
+                fc1 = (x[selected].float() @ w1[expert].float().T).bfloat16()
+                if clamp > 0:
+                    fc1 = (clamp * torch.tanh(fc1.float() / clamp)).bfloat16()
+                act = fc1.float().relu().square().bfloat16()
+                act = (act.float() * weights[selected, slot, None]).bfloat16()
+                result[selected] += (
+                    (act.float() @ w2[expert].float().T).bfloat16().float()
+                )
+        return result.bfloat16()
+
+    output = call()
+    torch.testing.assert_close(output, reference(), rtol=0.03, atol=0.015)
+    # Deferred finalization must not multiply routing weights a second time.
+    _, final_weights, _ = call(finalize=False)
+    torch.testing.assert_close(final_weights, torch.ones_like(final_weights))
+    torch.cuda.synchronize()
+    graph = torch.cuda.CUDAGraph()
+    with torch.cuda.graph(graph):
+        graph_output = call()
+    x.mul_(0.5)
+    weights.mul_(0.5)
+    graph.replay()
+    torch.testing.assert_close(graph_output, reference(), rtol=0.03, atol=0.015)

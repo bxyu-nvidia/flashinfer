@@ -1197,3 +1197,59 @@ def test_bf16_relu2_asymmetric_pipeline_wrap_and_tails(weight_layout, problem_k)
         seed=123,
         **pair.fc1.cfg.kwargs,
     )
+
+
+@pytest.mark.parametrize("clamp", [None, 0.5])
+def test_nt4_bf16_requires_clamp_and_maps_identity_fc1(monkeypatch, clamp):
+    from flashinfer.fused_moe.shared.validation import (
+        validate_bf16_gemm1_activation_params,
+    )
+    from flashinfer.prims_ts.moe.config_mapper import valid_prims_ts_bf16_moe_tactics
+
+    monkeypatch.setattr(support, "is_prims_ts_available", lambda: True)
+    monkeypatch.setattr(support, "_device_supports_prims_ts", lambda device: True)
+    values = None if clamp is None else torch.tensor([clamp], dtype=torch.float32)
+    kwargs = dict(
+        activation_type=ActivationType.Relu2Clamp,
+        gemm1_clamp_limit=values,
+        weight_layout=WeightLayout.BlockMajorK,
+    )
+    runner = _runner(activation_type=ActivationType.Relu2Clamp)
+    ok, reason = support._check_prims_ts_bf16_call(runner, _inputs(), **kwargs)
+    if clamp is None:
+        assert not ok and "clamp" in reason
+        with pytest.raises(ValueError, match="gemm1_clamp_limit"):
+            validate_bf16_gemm1_activation_params(
+                ActivationType.Relu2Clamp, None, None, None, 1, torch.device("cpu")
+            )
+        return
+    assert ok, reason
+    validate_bf16_gemm1_activation_params(
+        ActivationType.Relu2Clamp, None, None, values, 1, torch.device("cpu")
+    )
+    for name in ("gemm1_alpha", "gemm1_beta", "gemm1_bias", "gemm2_bias"):
+        ok, reason = support._check_prims_ts_bf16_call(
+            runner, _inputs(), **kwargs, **{name: values}
+        )
+        assert not ok and "biases or alpha/beta" in reason
+    mapping = dict(
+        num_tokens=17,
+        top_k=2,
+        num_local_experts=4,
+        weight_layout=WeightLayout.BlockMajorK,
+    )
+    nt4 = map_trtllm_bf16_moe_tactic(
+        -1,
+        activation_type=ActivationType.Relu2Clamp,
+        has_gemm1_clamp_limit=True,
+        **mapping,
+    )
+    identity = map_trtllm_bf16_moe_tactic(
+        -1, activation_type=ActivationType.Identity, **mapping
+    )
+    assert nt4 == identity
+    assert valid_prims_ts_bf16_moe_tactics(
+        activation_type=ActivationType.Relu2Clamp, has_gemm1_clamp_limit=True, **mapping
+    ) == valid_prims_ts_bf16_moe_tactics(
+        activation_type=ActivationType.Identity, **mapping
+    )

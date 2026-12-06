@@ -744,6 +744,11 @@ class PrimsTsBf16MoERunner(_PrimsTsMoERunnerMixin, TunableRunner):
         output = moe_inputs.output
         num_tokens = hidden_states.shape[0]
         resolved_tactic = _concrete_tactic(pair)
+        nt4 = self.activation_type == ActivationType.Relu2Clamp
+        gemm_activation = ActivationType.Identity if nt4 else self.activation_type
+        gemm1_oa_params = _gemm1_oa_io_kwargs(kwargs)
+        if nt4:
+            gemm1_oa_params["gemm1_clamp_limit"] = None
 
         import cuda.bindings.driver as cuda_drv
 
@@ -785,9 +790,9 @@ class PrimsTsBf16MoERunner(_PrimsTsMoERunnerMixin, TunableRunner):
                         num_experts=self.num_local_experts,
                         intermediate_size=self.intermediate_size,
                         hidden_size=self.hidden_size,
-                        activation_type=int(self.activation_type),
+                        activation_type=int(gemm_activation),
                         gemm1_bias=kwargs.get("gemm1_bias"),
-                        **_gemm1_oa_io_kwargs(kwargs),
+                        **gemm1_oa_params,
                     )
 
         prepare_routing = getattr(self.moe_op, "trtllm_moe_prepare_routing", None)
@@ -863,7 +868,7 @@ class PrimsTsBf16MoERunner(_PrimsTsMoERunnerMixin, TunableRunner):
                 gemm2_weights=kwargs["gemm2_weights"],
                 gemm1_bias=kwargs.get("gemm1_bias"),
                 gemm2_bias=kwargs.get("gemm2_bias"),
-                **_gemm1_oa_io_kwargs(kwargs),
+                **gemm1_oa_params,
                 gemm1_output=gemm1_output,
                 gemm2_output=None,
                 tile_idx=tile_idx,
@@ -872,7 +877,7 @@ class PrimsTsBf16MoERunner(_PrimsTsMoERunnerMixin, TunableRunner):
                 num_non_exiting_ctas=num_non_exiting_ctas,
                 total_num_padded_tokens=total_num_padded_tokens,
                 routed_token_capacity=routed_token_capacity,
-                activation_type=int(self.activation_type),
+                activation_type=int(gemm_activation),
                 num_experts=self.num_local_experts,
                 num_tokens=num_tokens,
                 top_k=self.top_k,
@@ -902,6 +907,18 @@ class PrimsTsBf16MoERunner(_PrimsTsMoERunnerMixin, TunableRunner):
             )
             expert_weights = _select_expert_weights(moe_inputs, expert_weights)
 
+        if nt4:
+            self.moe_op.trtllm_moe_run_nt4_activation(
+                gemm1_output,
+                expert_weights,
+                expanded_idx_to_permuted_idx,
+                tile_idx,
+                kwargs["gemm1_clamp_limit"],
+                pair.tile_n,
+            )
+            # FC2 consumes route-scaled BF16 inputs; finalization only sums.
+            expert_weights = torch.ones_like(expert_weights)
+
         with torch.cuda.nvtx.range("prims_ts/fc2_prepare"):
             fc2_io = build_bf16_launch_io(
                 fc="fc2",
@@ -914,7 +931,7 @@ class PrimsTsBf16MoERunner(_PrimsTsMoERunnerMixin, TunableRunner):
                 gemm2_weights=kwargs["gemm2_weights"],
                 gemm1_bias=kwargs.get("gemm1_bias"),
                 gemm2_bias=kwargs.get("gemm2_bias"),
-                **_gemm1_oa_io_kwargs(kwargs),
+                **gemm1_oa_params,
                 gemm1_output=gemm1_output,
                 gemm2_output=gemm2_output,
                 tile_idx=tile_idx,
@@ -923,7 +940,7 @@ class PrimsTsBf16MoERunner(_PrimsTsMoERunnerMixin, TunableRunner):
                 num_non_exiting_ctas=num_non_exiting_ctas,
                 total_num_padded_tokens=total_num_padded_tokens,
                 routed_token_capacity=routed_token_capacity,
-                activation_type=int(self.activation_type),
+                activation_type=int(gemm_activation),
                 num_experts=self.num_local_experts,
                 num_tokens=num_tokens,
                 top_k=self.top_k,

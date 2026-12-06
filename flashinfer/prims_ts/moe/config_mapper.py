@@ -1619,6 +1619,11 @@ def valid_prims_ts_bf16_moe_tactics(
     enable_pdl: bool = False,
     weight_layout: int = int(WeightLayout.MajorK),
 ) -> list[list[int]]:
+    if int(activation_type) == int(ActivationType.Relu2Clamp):
+        # NT4 rounds FC1 to BF16 before soft-clamp/ReLU² and route scaling.
+        activation_type = int(ActivationType.Identity)
+        has_gemm1_clamp_limit = False
+
     return _valid_json_moe_tactics(
         supported_tiles=SUPPORTED_BF16_TILE_N,
         num_tokens=num_tokens,
@@ -1929,6 +1934,11 @@ def _resolve_bf16_moe_tactic(
     weight_layout: int = int(WeightLayout.MajorK),
 ) -> PrimsTsGemmPair:
     """Resolve a shared immutable FC1/FC2 pair for the internal BF16 path."""
+
+    if int(activation_type) == int(ActivationType.Relu2Clamp):
+        # NT4 rounds FC1 to BF16 before soft-clamp/ReLU² and route scaling.
+        activation_type = int(ActivationType.Identity)
+        has_gemm1_clamp_limit = False
 
     tile_n, moe_config_index = _parse_tactic(
         tactic,

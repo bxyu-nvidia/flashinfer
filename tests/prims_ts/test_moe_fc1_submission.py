@@ -25,13 +25,14 @@ from flashinfer.prims_ts.moe import compile_cache, config_mapper
 from flashinfer.tllm_enums import ActivationType, WeightLayout
 
 
+@pytest.mark.parametrize("nt4", [False, True])
 @pytest.mark.parametrize("resident", [False, True])
 @pytest.mark.parametrize("deferred", [False, True])
 @pytest.mark.parametrize("immutable", [False, True])
 @pytest.mark.parametrize("warm", [False, True])
 @pytest.mark.parametrize("finalize", [False, True])
 def test_fc1_submission_defers_unused_outputs_and_preserves_cold_path(
-    monkeypatch, warm, finalize, immutable, deferred, resident
+    monkeypatch, warm, finalize, immutable, deferred, resident, nt4
 ):
     import cutlass.cute.runtime
 
@@ -60,7 +61,8 @@ def test_fc1_submission_defers_unused_outputs_and_preserves_cold_path(
     hidden = torch.ones(2, 128, dtype=torch.bfloat16)
     output = torch.empty_like(hidden)
     fc1_output, fc2_output = torch.zeros_like(hidden), torch.zeros_like(hidden)
-    expert_weights = torch.ones(2, dtype=torch.float32)
+    expert_weights = torch.tensor([0.25, 0.75]) if nt4 else torch.ones(2)
+    clamps = torch.tensor([0.5, 1.0]) if nt4 else None
     expanded = torch.arange(2, dtype=torch.int32)
     routing_values = [
         expert_weights,
@@ -159,9 +161,23 @@ def test_fc1_submission_defers_unused_outputs_and_preserves_cold_path(
 
     def finish(gemm2, result, weights, indices, *args):
         events.append("finalize")
-        assert weights.data_ptr() == expert_weights.data_ptr()
+        if nt4:
+            torch.testing.assert_close(weights, torch.ones_like(expert_weights))
+        else:
+            assert weights.data_ptr() == expert_weights.data_ptr()
         assert indices.data_ptr() == expanded.data_ptr()
         result.copy_(gemm2)
+
+    def activate(values, weights, indices, tiles, clamp, tile_n):
+        events.append("nt4_activation")
+        assert values is fc1_output
+        assert weights is expert_weights
+        assert clamp is clamps
+        assert tile_n == 128
+        # Stand in for the device kernel; test orchestration/argument ownership.
+        values.copy_((0.5 * torch.tanh(values.float() / 0.5)).bfloat16())
+        values.copy_((values.relu().float().square()).bfloat16())
+        values.copy_((values.float() * weights[:, None]).bfloat16())
 
     monkeypatch.setattr(module, "find_compiled_gemm", find)
     monkeypatch.setattr(module, "get_compiled_gemm", compile_kernel)
@@ -171,9 +187,11 @@ def test_fc1_submission_defers_unused_outputs_and_preserves_cold_path(
         intermediate_size=128,
         top_k=1,
         num_local_experts=2,
-        activation_type=ActivationType.Identity,
+        activation_type=ActivationType.Relu2Clamp if nt4 else ActivationType.Identity,
         moe_op=SimpleNamespace(
-            trtllm_moe_run_routing=route, trtllm_moe_run_finalize=finish
+            trtllm_moe_run_routing=route,
+            trtllm_moe_run_finalize=finish,
+            trtllm_moe_run_nt4_activation=activate,
         ),
         _launch_args=launch_args,
     )
@@ -230,6 +248,7 @@ def test_fc1_submission_defers_unused_outputs_and_preserves_cold_path(
         ),
         enable_pdl=False,
         do_finalize=finalize,
+        gemm1_clamp_limit=clamps,
     )
     route_event = "routing_prepare" if deferred else "routing"
     assert events[:3] == (
@@ -261,13 +280,20 @@ def test_fc1_submission_defers_unused_outputs_and_preserves_cold_path(
     assert events.index("fc2") > split
     assert events.count("runtime_config") == (1 if warm and immutable else 2)
     assert ("compile_fc1" in events) == (not warm)
+    expected = torch.full_like(output, 4)
+    if nt4:
+        assert split < events.index("nt4_activation") < events.index("fc2")
+        expected = (expert_weights[:, None] * 0.25).bfloat16().expand_as(output) * 2
     if finalize:
         assert result == []
-        torch.testing.assert_close(output, torch.full_like(output, 4))
+        torch.testing.assert_close(output, expected)
     else:
         assert len(result) == 3
-        torch.testing.assert_close(result[0], torch.full_like(fc2_output, 4))
-        assert result[1].data_ptr() == expert_weights.data_ptr()
+        torch.testing.assert_close(result[0], expected)
+        if nt4:
+            torch.testing.assert_close(result[1], torch.ones_like(expert_weights))
+        else:
+            assert result[1].data_ptr() == expert_weights.data_ptr()
         assert result[2].data_ptr() == expanded.data_ptr()
 
 
