@@ -1828,11 +1828,18 @@ def test_situ_mxfp4_mxfp8_logits_match_pre_routed(alpha_value, beta_value, clamp
 
 
 @pytest.mark.parametrize(
-    "backend,placement",
-    [("trtllm", "full"), ("trtllm", "ep8"), ("prims", "full"), ("prims", "resident")],
+    "backend,placement,enable_pdl",
+    [
+        ("trtllm", "full", False),
+        ("trtllm", "ep8", False),
+        ("trtllm", "ep8", True),
+        ("trtllm", "ep8_empty", True),
+        ("prims", "full", False),
+        ("prims", "resident", False),
+    ],
 )
 @pytest.mark.parametrize("clamp", [0.0, 0.5])
-def test_nt4_bf16_route_before_fc2(backend, placement, clamp):
+def test_nt4_bf16_route_before_fc2(backend, placement, enable_pdl, clamp):
     """NT4's BF16 rounding/route order survives EP, DWDP and graph replay."""
     if (
         not torch.cuda.is_available()
@@ -1857,13 +1864,16 @@ def test_nt4_bf16_route_before_fc2(backend, placement, clamp):
         .contiguous()
     )
     weights = torch.rand(tokens, top_k, device=device, dtype=torch.float32) * 0.8 + 0.1
-    offset, local_experts = (3, 1) if placement == "ep8" else (0, experts)
+    offset, local_experts = {
+        "ep8": (3, 1),
+        "ep8_empty": (2, 1),  # None of the recorded routes selects expert 2.
+    }.get(placement, (0, experts))
     clamps = torch.full((local_experts,), clamp, device=device)
 
     def pack(weight):
         return torch.stack(
             [
-                convert_to_block_layout(shuffle_matrix_a(w.view(torch.uint8), 64), 128)
+                convert_to_block_layout(shuffle_matrix_a(w.view(torch.uint8), 128), 128)
                 for w in weight
             ]
         ).view(torch.bfloat16)
@@ -1902,7 +1912,7 @@ def test_nt4_bf16_route_before_fc2(backend, placement, clamp):
             activation_type=ActivationType.Relu2Clamp,
             gemm1_clamp_limit=clamps,
             do_finalize=finalize,
-            enable_pdl=False,
+            enable_pdl=enable_pdl,
             **resident_args,
         )
 

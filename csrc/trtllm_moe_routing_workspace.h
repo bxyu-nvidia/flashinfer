@@ -32,6 +32,7 @@
 #include "flashinfer/trtllm/common/cudaUtils.h"
 #include "flashinfer/trtllm/fused_moe/DevKernel.h"
 #include "flashinfer/trtllm/fused_moe/RoutingKernel.h"
+#include "flashinfer/trtllm/fused_moe/nt4_activation.cuh"
 #include "flashinfer/trtllm/fused_moe/runner.h"
 #include "tvm_ffi_utils.h"
 
@@ -577,6 +578,10 @@ inline void MoeRoutingLauncher::init_common(
   args->gemm1_bias = gemm1_bias.has_value() ? gemm1_bias.value().data_ptr() : nullptr;
   auto bias_type_enum = static_cast<batchedGemm::gemm::BiasType>(gemm1_bias_type);
   args->gemm1_bias_type = bias_type_enum;
+  // The runner must execute the same activation selected by the launcher. In
+  // particular, NT4 needs explicit input permutation and activation/routing
+  // between GEMMs; leaving the default SwiGLU here skips both steps.
+  args->activation_type = activation_type;
 
   // Fused shared experts do not yet support expert parallelism (EP).
   //
@@ -990,6 +995,35 @@ inline void trtllm_moe_run_finalize(TensorView gemm2_output, TensorView output,
                           /*use_deep_seek_fp8=*/false, gemm2_output, output, expert_weights,
                           expanded_idx_to_permuted_idx, total_num_padded_tokens, num_tokens,
                           num_experts, top_k, hidden_size, enable_pdl, use_routing_scales_on_input);
+}
+
+// Shared by the cubin MoE module and the standalone Prims BF16 module.
+inline void trtllm_moe_run_nt4_activation(TensorView values, TensorView weights,
+                                        TensorView expanded_to_permuted, TensorView tile_experts,
+                                        TensorView clamps, int64_t tile_n) {
+  CHECK_INPUT(values);
+  CHECK_INPUT(weights);
+  CHECK_INPUT(expanded_to_permuted);
+  CHECK_INPUT(tile_experts);
+  CHECK_INPUT(clamps);
+  TVM_FFI_ICHECK_EQ(values.dtype(), dl_bfloat16);
+  TVM_FFI_ICHECK_EQ(values.ndim(), 2);
+  TVM_FFI_ICHECK(weights.dtype() == dl_float32 || weights.dtype() == dl_bfloat16);
+  TVM_FFI_ICHECK_EQ(expanded_to_permuted.dtype(), dl_int32);
+  TVM_FFI_ICHECK_EQ(tile_experts.dtype(), dl_int32);
+  TVM_FFI_ICHECK_EQ(clamps.dtype(), dl_float32);
+  TVM_FFI_ICHECK_EQ(weights.numel(), expanded_to_permuted.numel());
+  TVM_FFI_ICHECK_GT(tile_n, 0);
+  for (auto const& t : {weights, expanded_to_permuted, tile_experts, clamps}) {
+    TVM_FFI_ICHECK_EQ(t.device().device_id, values.device().device_id);
+  }
+  auto stream = get_stream(values.device());
+  launch_nt4_relu2_route(values.data_ptr(), weights.data_ptr(), weights.dtype() == dl_float32,
+                         static_cast<int32_t*>(expanded_to_permuted.data_ptr()),
+                         static_cast<int32_t*>(tile_experts.data_ptr()),
+                         static_cast<float*>(clamps.data_ptr()), weights.numel(), values.size(1),
+                         tile_n, stream);
+  sync_check_cuda_error(stream);
 }
 
 }  // namespace flashinfer

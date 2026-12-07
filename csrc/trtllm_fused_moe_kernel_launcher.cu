@@ -35,7 +35,6 @@
 #include "flashinfer/trtllm/batched_gemm/trtllmGen_bmm_export/trtllm/gen/DtypeDecl.h"
 #include "flashinfer/trtllm/fused_moe/DevKernel.h"
 #include "flashinfer/trtllm/fused_moe/RoutingKernel.h"
-#include "flashinfer/trtllm/fused_moe/nt4_activation.cuh"
 #include "flashinfer/trtllm/fused_moe/runner.h"
 #include "nv_internal/tensorrt_llm/kernels/quantization.h"
 #include "nv_internal/tensorrt_llm/thop/utils.h"
@@ -5795,34 +5794,6 @@ Array<int64_t> trtllm_moe_finish_da_switch_capture(TensorView device_anchor, Arr
 
 namespace trtllm_cubin_loader {
 #include <flashinfer/cubin_loader.h>
-}
-
-void trtllm_moe_run_nt4_activation(TensorView values, TensorView weights,
-                                   TensorView expanded_to_permuted, TensorView tile_experts,
-                                   TensorView clamps, int64_t tile_n) {
-  CHECK_INPUT(values);
-  CHECK_INPUT(weights);
-  CHECK_INPUT(expanded_to_permuted);
-  CHECK_INPUT(tile_experts);
-  CHECK_INPUT(clamps);
-  TVM_FFI_ICHECK_EQ(values.dtype(), dl_bfloat16);
-  TVM_FFI_ICHECK_EQ(values.ndim(), 2);
-  TVM_FFI_ICHECK(weights.dtype() == dl_float32 || weights.dtype() == dl_bfloat16);
-  TVM_FFI_ICHECK_EQ(expanded_to_permuted.dtype(), dl_int32);
-  TVM_FFI_ICHECK_EQ(tile_experts.dtype(), dl_int32);
-  TVM_FFI_ICHECK_EQ(clamps.dtype(), dl_float32);
-  TVM_FFI_ICHECK_EQ(weights.numel(), expanded_to_permuted.numel());
-  TVM_FFI_ICHECK_GT(tile_n, 0);
-  for (auto const& t : {weights, expanded_to_permuted, tile_experts, clamps}) {
-    TVM_FFI_ICHECK_EQ(t.device().device_id, values.device().device_id);
-  }
-  auto stream = get_stream(values.device());
-  launch_nt4_relu2_route(values.data_ptr(), weights.data_ptr(), weights.dtype() == dl_float32,
-                         static_cast<int32_t*>(expanded_to_permuted.data_ptr()),
-                         static_cast<int32_t*>(tile_experts.data_ptr()),
-                         static_cast<float*>(clamps.data_ptr()), weights.numel(), values.size(1),
-                         tile_n, stream);
-  sync_check_cuda_error(stream);
 }
 
 TVM_FFI_DLL_EXPORT_TYPED_FUNC(trtllm_moe_run_nt4_activation, trtllm_moe_run_nt4_activation);
