@@ -21,13 +21,30 @@ from .checkpointing_ssu import (
     checkpointing_ssu,
 )
 from .replayssm_materialize import replayssm_materialize
+from .checkpointing_gdp import (
+    allocate_checkpointing_gdp_scratch,
+    checkpointing_gdp,
+    gdp_replayssm_materialize,
+)
+
+from .checkpointing_gdp_projected import (
+    checkpointing_gdp_projected,
+    gdp_replayssm_materialize_projected,
+    gdp_replayssm_materialize_projected_grouped,
+)
 
 __all__ = [
+    "checkpointing_gdp_projected",
+    "gdp_replayssm_materialize_projected",
+    "gdp_replayssm_materialize_projected_grouped",
     "cake_selective_state_update",
     "selective_state_update",
     "checkpointing_ssu",
     "allocate_checkpointing_ssu_scratch",
     "replayssm_materialize",
+    "checkpointing_gdp",
+    "allocate_checkpointing_gdp_scratch",
+    "gdp_replayssm_materialize",
 ]
 
 try:

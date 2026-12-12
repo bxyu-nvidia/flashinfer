@@ -141,6 +141,7 @@ from .jit.mamba import (
     gen_selective_state_update_module,
     gen_selective_state_update_sm90_module,
 )
+from .jit.mamba.checkpointing_gdp import gen_checkpointing_gdp_module
 from .jit.mhc import gen_mhc_module
 from .jit.cake_minimax_h3_mxfp8 import (
     MiniMaxH3Mxfp8Target,
@@ -921,6 +922,9 @@ def gen_all_modules(
         _ssu_cu_seqlens_dtypes = [torch.int32, torch.int64]
         _ssu_num_accepted_dtypes = [torch.int32, torch.int64]
         if has_sm80:
+            # NT4 hidden-input ReplaySSM; other legal shapes remain JIT-able.
+            for window, tokens in product((8, 16), (1, 8)):
+                jit_specs.append(gen_checkpointing_gdp_module(3, window, tokens))
             for dtype_combo, dim, dstate, ntokens, cs_dtype, na_dtype in product(
                 _ssu_dtype_combos,
                 _ssu_dims,
