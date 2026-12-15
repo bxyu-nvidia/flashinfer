@@ -459,9 +459,11 @@ Runner::Runner(btg::Dtype dtypeAct, btg::Dtype dtypeWeights, bool useDeepSeekFp8
                            tileTokensDim, useShuffledMatrix, weightLayout, usePerTokenScalingGemm2,
                            usePerChannelScalingGemm2)) {
   if (activationType == ActivationType::Relu2Clamp) {
-    FLASHINFER_CHECK(dtypeAct == btg::Dtype::E2m1 && dtypeWeights == btg::Dtype::E2m1 &&
-                         usePerTokenScalingGemm1 && usePerTokenScalingGemm2,
-                     "NT4 Relu2Clamp requires per-token NVFP4 activations and weights");
+    bool const bf16 = dtypeAct == btg::Dtype::Bfloat16 && dtypeWeights == btg::Dtype::Bfloat16 &&
+                      !usePerTokenScalingGemm1 && !usePerTokenScalingGemm2;
+    bool const nvfp4 = dtypeAct == btg::Dtype::E2m1 && dtypeWeights == btg::Dtype::E2m1 &&
+                       usePerTokenScalingGemm1 && usePerTokenScalingGemm2;
+    FLASHINFER_CHECK(bf16 || nvfp4, "NT4 Relu2Clamp requires BF16 or per-token NVFP4");
   }
   auto const& gemm1PassingIndices = mPermuteGemm1.getPassingConfigIndices();
   auto const& gemm2PassingIndices = mGemm2.getPassingConfigIndices();
@@ -713,7 +715,15 @@ void Runner::run(MoERunnerArgs const& args, MoEWorkspace const& workspace, int d
   void* fc1Input = args.hidden_states;
   void* fc1TokenScales = args.gemm1_per_channel_weight_scale == nullptr ? workspace.token_scales
                                                                         : args.hidden_states_scale;
-  if (nt4) {
+  if (nt4 && args.mDtypeElt == btg::Dtype::Bfloat16) {
+    flashinfer::launch_nt4_permute_bf16(
+        args.hidden_states, workspace.expanded_idx_to_permuted_idx,
+        workspace.permuted_hidden_states,
+        static_cast<int64_t>(args.num_tokens) * totalExpertsPerToken, totalExpertsPerToken,
+        args.hidden_size, stream);
+    sync_check_cuda_error(stream);
+    fc1Input = workspace.permuted_hidden_states;
+  } else if (nt4) {
     auto const sfLayout = mPermuteGemm1.mRunner.getSfLayoutB(config.gemm1Config);
     int32_t const sfRows = sfLayout == btg::SfLayout::R128c4 ? 128
                            : sfLayout == btg::SfLayout::R8c4 ? 8

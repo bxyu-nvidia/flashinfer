@@ -19,3 +19,4 @@
 TVM_FFI_DLL_EXPORT_TYPED_FUNC(trtllm_moe_run_routing, flashinfer::trtllm_moe_run_routing);
 TVM_FFI_DLL_EXPORT_TYPED_FUNC(trtllm_moe_prepare_routing, flashinfer::trtllm_moe_prepare_routing);
 TVM_FFI_DLL_EXPORT_TYPED_FUNC(trtllm_moe_run_finalize, flashinfer::trtllm_moe_run_finalize);
+TVM_FFI_DLL_EXPORT_TYPED_FUNC(trtllm_moe_run_nt4_activation, flashinfer::trtllm_moe_run_nt4_activation);

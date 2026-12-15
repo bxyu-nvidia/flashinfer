@@ -33,9 +33,14 @@ def validate_bf16_gemm1_activation_params(
     local_num_experts: int,
     device: torch.device,
 ) -> None:
-    if gemm1_alpha is None and gemm1_beta is None and gemm1_clamp_limit is None:
+    if int(activation_type) == int(ActivationType.Relu2Clamp):
+        if gemm1_clamp_limit is None:
+            raise ValueError("Relu2Clamp requires per-expert gemm1_clamp_limit")
+        if gemm1_alpha is not None or gemm1_beta is not None:
+            raise ValueError("Relu2Clamp does not support gemm1_alpha or gemm1_beta")
+    elif gemm1_alpha is None and gemm1_beta is None and gemm1_clamp_limit is None:
         return
-    if int(activation_type) != int(ActivationType.Swiglu):
+    elif int(activation_type) != int(ActivationType.Swiglu):
         raise ValueError(
             "gemm1_alpha, gemm1_beta, and gemm1_clamp_limit are only supported "
             "for ActivationType.Swiglu."

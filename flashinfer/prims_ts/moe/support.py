@@ -286,8 +286,19 @@ def _check_prims_ts_bf16_call(
     ):
         return False, "only BF16 activations and BF16 weights are supported"
     activation_type = kwargs.get("activation_type", runner.activation_type)
-    if not any(_enum_eq(activation_type, act) for act in _SUPPORTED_ACTIVATIONS):
-        return False, "activation must be Identity, Swiglu, Geglu, Silu, Relu2, or Situ"
+    if not any(
+        _enum_eq(activation_type, act)
+        for act in (*_SUPPORTED_ACTIVATIONS, ActivationType.Relu2Clamp)
+    ):
+        return False, "unsupported BF16 activation"
+    if _enum_eq(activation_type, ActivationType.Relu2Clamp):
+        if kwargs.get("gemm1_clamp_limit") is None:
+            return False, "NT4 requires per-expert clamp values"
+        if any(
+            kwargs.get(name) is not None
+            for name in ("gemm1_alpha", "gemm1_beta", "gemm1_bias", "gemm2_bias")
+        ):
+            return False, "NT4 does not support biases or alpha/beta"
     routing_method_type = kwargs.get(
         "routing_method_type", getattr(runner, "routing_method_type", None)
     )

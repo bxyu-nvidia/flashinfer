@@ -1984,6 +1984,11 @@ def _get_trtllm_moe_sm100_module_impl(enable_rubin: bool):
         assert routing_logits is not None or topk_ids is not None, (
             "either routing_logits or topk_ids must be provided"
         )
+        if (
+            activation_type == ActivationType.Relu2Clamp
+            and gemm1_lora_delta is not None
+        ):
+            raise ValueError("Relu2Clamp does not support gemm1_lora_delta")
         _validate_bf16_gemm1_activation_params(
             activation_type,
             gemm1_alpha,
@@ -2132,13 +2137,17 @@ def _get_trtllm_moe_sm100_module_impl(enable_rubin: bool):
                 False,
             )
             # Reconstruct the established public result independently of DA plan mode.
-            return _unpack_trtllm_moe_output(
+            result = _unpack_trtllm_moe_output(
                 intermediate_output,
                 output,
                 do_finalize,
                 gemm1_lora_delta,
                 expert_weights,
             )
+
+            if activation_type == ActivationType.Relu2Clamp and not do_finalize:
+                result = [result[0], torch.ones_like(result[1]), *result[2:]]
+            return result
 
         routing_mode = RoutingInputMode(routing_input_mode)
         # When do_finalize=False, the FC2 output format is determined on device based on runtime
@@ -2155,6 +2164,7 @@ def _get_trtllm_moe_sm100_module_impl(enable_rubin: bool):
             and topk_ids is not None
             and do_finalize
             and gemm1_lora_delta is None
+            and activation_type != ActivationType.Relu2Clamp
             and 0 < num_experts <= DA_MAX_EXPERTS
         )
         if not da_eligible:
@@ -4789,7 +4799,10 @@ def trtllm_bf16_moe(
         Maximum number of tokens for autotuning (default ``8192``).
     activation_type : int
         Activation type (default ``3`` — Swiglu).  ``3`` Swiglu;
-        ``6`` Relu2 (non-gated).
+        ``6`` Relu2 (non-gated). ``ActivationType.Relu2Clamp`` implements NT4:
+        BF16 FC1, soft clamp, ReLU², then route scaling before BF16 FC2.
+        Unfinalized outputs return unit expert weights because scaling has
+        already been applied. LoRA is not supported for this activation.
     norm_topk_prob : bool
         Whether to normalize the top-k probabilities (default ``True``).
     routing_replay_out : Optional[torch.Tensor]
@@ -4814,6 +4827,9 @@ def trtllm_bf16_moe(
         beta parameter.  Supported with ``ActivationType.Swiglu``.  When
         ``None`` (default), ``beta=0.0`` is used.
     gemm1_clamp_limit : Optional[torch.Tensor]
+        Required for ``Relu2Clamp``: a float32 ``[local_num_experts]`` tensor.
+        Positive entries apply ``c * tanh(x / c)``; zero disables the clamp.
+        For NT4, alpha and beta must be absent.
         Optional ``[local_num_experts]`` float32 CUDA per-expert clamp
         limit.  Supported with ``ActivationType.Swiglu``.  When provided,
         ``X1 = clamp(X1, -limit, limit)`` and
@@ -5003,7 +5019,9 @@ def trtllm_bf16_routed_moe(
     tune_max_num_tokens : int
         Maximum number of tokens for autotuning (default ``8192``).
     activation_type : int
-        Activation type (default ``3`` — Swiglu).
+        Activation type (default ``3`` — Swiglu). ``Relu2Clamp`` applies NT4's
+        BF16 soft-clamp/ReLU² and route scaling before FC2. Unfinalized outputs
+        carry unit weights; LoRA is unsupported for this activation.
     routing_replay_out : Optional[torch.Tensor]
         Optional ``int16`` tensor of shape ``(num_tokens_or_larger, top_k)``
         used to capture the selected expert IDs during routing.  Column
@@ -5026,6 +5044,9 @@ def trtllm_bf16_routed_moe(
         beta parameter.  Supported with ``ActivationType.Swiglu``.  When
         ``None`` (default), ``beta=0.0`` is used.
     gemm1_clamp_limit : Optional[torch.Tensor]
+        Required for ``Relu2Clamp``: a float32 ``[local_num_experts]`` tensor.
+        Positive entries apply ``c * tanh(x / c)``; zero disables the clamp.
+        For NT4, alpha and beta must be absent.
         Optional ``[local_num_experts]`` float32 CUDA per-expert clamp
         limit.  Supported with ``ActivationType.Swiglu``.  When provided,
         ``X1 = clamp(X1, -limit, limit)`` and

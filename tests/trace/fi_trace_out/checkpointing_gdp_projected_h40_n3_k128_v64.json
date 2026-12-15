@@ -1,0 +1,209 @@
+{
+  "name": "checkpointing_gdp_projected_h40_n3_k128_v64",
+  "description": "GDP replay with bounded BF16 K, BF16 V or FP32 correction, and FP32 gate history.",
+  "op_type": "gdp",
+  "tags": [
+    "fi_api:flashinfer.mamba.checkpointing_gdp_projected.checkpointing_gdp_projected",
+    "stage:decode",
+    "cache:projected_inputs"
+  ],
+  "axes": {
+    "pool": {
+      "type": "var"
+    },
+    "history_pool": {
+      "type": "var"
+    },
+    "batch": {
+      "type": "var"
+    },
+    "ring": {
+      "type": "var"
+    },
+    "heads": {
+      "type": "const",
+      "value": 40
+    },
+    "householder": {
+      "type": "const",
+      "value": 3
+    },
+    "key_dim": {
+      "type": "const",
+      "value": 128
+    },
+    "value_dim": {
+      "type": "const",
+      "value": 64
+    },
+    "input_batch": {
+      "type": "var"
+    },
+    "tokens": {
+      "type": "var"
+    }
+  },
+  "constraints": [
+    "key_dim == 128",
+    "value_dim == 64"
+  ],
+  "inputs": {
+    "state": {
+      "shape": [
+        "pool",
+        "heads",
+        "value_dim",
+        "key_dim"
+      ],
+      "dtype": "float32"
+    },
+    "key_cache": {
+      "shape": [
+        "history_pool",
+        "heads",
+        "ring",
+        "householder",
+        "key_dim"
+      ],
+      "dtype": "bfloat16"
+    },
+    "value_cache": {
+      "shape": [
+        "history_pool",
+        "heads",
+        "ring",
+        "householder",
+        "value_dim"
+      ],
+      "dtype": "float32"
+    },
+    "decay_cache": {
+      "shape": [
+        "history_pool",
+        "heads",
+        "ring"
+      ],
+      "dtype": "float32"
+    },
+    "beta_cache": {
+      "shape": [
+        "history_pool",
+        "heads",
+        "ring",
+        "householder"
+      ],
+      "dtype": "float32"
+    },
+    "history_slot_indices": {
+      "shape": [
+        "pool"
+      ],
+      "dtype": "int32",
+      "optional": true
+    },
+    "pad_slot_id": {
+      "shape": null,
+      "dtype": "int32"
+    },
+    "ring_start": {
+      "shape": [
+        "pool"
+      ],
+      "dtype": "int32"
+    },
+    "prev_num_accepted_tokens": {
+      "shape": [
+        "pool"
+      ],
+      "dtype": "int32"
+    },
+    "state_batch_indices": {
+      "shape": [
+        "batch"
+      ],
+      "dtype": "int32"
+    },
+    "q": {
+      "shape": [
+        "input_batch",
+        "tokens",
+        "heads",
+        "key_dim"
+      ],
+      "dtype": "bfloat16"
+    },
+    "k": {
+      "shape": [
+        "input_batch",
+        "tokens",
+        "householder",
+        "heads",
+        "key_dim"
+      ],
+      "dtype": "bfloat16"
+    },
+    "v": {
+      "shape": [
+        "input_batch",
+        "tokens",
+        "householder",
+        "heads",
+        "value_dim"
+      ],
+      "dtype": "bfloat16"
+    },
+    "a": {
+      "shape": [
+        "input_batch",
+        "tokens",
+        "heads"
+      ],
+      "dtype": "bfloat16"
+    },
+    "b": {
+      "shape": [
+        "input_batch",
+        "tokens",
+        "householder",
+        "heads"
+      ],
+      "dtype": "bfloat16"
+    },
+    "A_log": {
+      "shape": [
+        "heads"
+      ],
+      "dtype": "float32"
+    },
+    "dt_bias": {
+      "shape": [
+        "heads"
+      ],
+      "dtype": "float32"
+    },
+    "logical_window": {
+      "shape": null,
+      "dtype": "int32"
+    },
+    "max_query_len": {
+      "shape": null,
+      "dtype": "int32"
+    },
+    "commit_first_token": {
+      "shape": null,
+      "dtype": "bool"
+    }
+  },
+  "outputs": {
+    "out": {
+      "shape": [
+        "input_batch",
+        "tokens",
+        "heads",
+        "value_dim"
+      ],
+      "dtype": "bfloat16"
+    }
+  },
+  "check": "def standard_check(\n    reference_outputs: Any,\n    actual_outputs: Any,\n    *,\n    rtol: Optional[float] = None,\n    atol: Optional[float] = None,\n    max_mismatch_pct: float = 0.0,\n    min_cos_sim: Optional[float] = 1.0 - 1e-3,\n) -> bool:\n    \"\"\"Default trace correctness check used when a template does not override it.\"\"\"\n    from flashinfer.trace import default_check\n\n    return default_check(\n        reference_outputs,\n        actual_outputs,\n        rtol=rtol,\n        atol=atol,\n        max_mismatch_pct=max_mismatch_pct,\n        min_cos_sim=min_cos_sim,\n    )\n"
+}

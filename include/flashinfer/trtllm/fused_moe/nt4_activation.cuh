@@ -56,6 +56,31 @@ inline void launch_nt4_permute_nvfp4(void const* input, void const* input_sf,
       top_k, hidden, sf_rows);
 }
 
+// The identity FC1 cubins consume expert-ordered rows for BF16 as well.
+static __global__ void nt4_permute_bf16_kernel(__nv_bfloat16 const* input,
+                                               int32_t const* expanded_to_permuted,
+                                               __nv_bfloat16* output, int64_t assignments,
+                                               int32_t top_k, int32_t hidden) {
+  for (int64_t assignment = blockIdx.x; assignment < assignments; assignment += gridDim.x) {
+    int32_t const row = expanded_to_permuted[assignment];
+    if (row < 0) continue;
+    int64_t const token = assignment / top_k;
+    for (int32_t col = threadIdx.x; col < hidden; col += blockDim.x) {
+      output[static_cast<int64_t>(row) * hidden + col] = input[token * hidden + col];
+    }
+  }
+}
+
+inline void launch_nt4_permute_bf16(void const* input, int32_t const* expanded_to_permuted,
+                                    void* output, int64_t assignments, int32_t top_k,
+                                    int32_t hidden, cudaStream_t stream) {
+  if (assignments == 0) return;
+  int32_t const blocks = assignments < 65535 ? static_cast<int32_t>(assignments) : 65535;
+  nt4_permute_bf16_kernel<<<blocks, 256, 0, stream>>>(
+      static_cast<__nv_bfloat16 const*>(input), expanded_to_permuted,
+      static_cast<__nv_bfloat16*>(output), assignments, top_k, hidden);
+}
+
 // FC1 has already rounded its dequantized output to BF16. Keep the NT4
 // clamp, square and routing multiplication separated by the same BF16 casts.
 template <typename Weight>

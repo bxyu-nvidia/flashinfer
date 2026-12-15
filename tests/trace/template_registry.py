@@ -70,6 +70,8 @@ _TRACE_REGISTRATION_MODULES = (
     "flashinfer.gdn_kernels.experimental.gdn_fused_decode",
     "flashinfer.gdn_prefill",
     "flashinfer.gdp_prefill",
+    "flashinfer.mamba.checkpointing_gdp",
+    "flashinfer.mamba.checkpointing_gdp_projected",
     "flashinfer.gated_act_mxfp8",
     "flashinfer.gemm.gemm_base",
     "flashinfer.gemm.gemm_bf16_fp4",

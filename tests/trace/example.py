@@ -25,6 +25,11 @@ gdn_mtp_qk4_v8_d128.json
 gdn_prefill_qk4_v8_d128.json
 gdp_mtp_n3_h40_k128_v64.json
 gdp_prefill_n3_qk40_v40_d128_dv64.json
+checkpointing_gdp_h40_d5632_n3_k128_v64.json
+gdp_replayssm_materialize_h40_d5632_k128_v64.json
+checkpointing_gdp_projected_h40_n3_k128_v64.json
+gdp_replayssm_materialize_projected_h40_n3_k128_v64.json
+gdp_replayssm_materialize_projected_grouped_columns5_h40_n3_k128_v64.json
 sdsa_gather_key_sample_page_size64_dim128.json
 sdsa_gather_nvfp4_kv_cache_heads1_one1_ps64_pd128_sd16_cd512_k512_sides2.json
 sdsa_group_union_masks_top_k2048.json
@@ -2718,6 +2723,113 @@ gather_nvfp4_kv_cache.fi_trace(
     out=torch.empty(1024, 1, 1, 512, dtype=torch.float8_e4m3fn),
     block_tables=torch.empty(2, 2, 512, dtype=torch.int32),
 )
+
+
+def trace_checkpointing_gdp(save_dir):
+    """Hidden-state ReplaySSM trace; CPU shapes suffice without running kernels."""
+    bf16 = {"dtype": torch.bfloat16}
+    state = torch.empty(16, 40, 64, 128)
+    cache = torch.empty(16, 27, 5632, **bf16)
+    weight = torch.empty(30880, 5632, **bf16)
+    conv = torch.empty(28160, 4, **bf16)
+    slots = torch.arange(2, dtype=torch.int32)
+    scratch = flashinfer.mamba.allocate_checkpointing_gdp_scratch(
+        2, 5632, 40, device="cpu"
+    )
+    flashinfer.mamba.checkpointing_gdp.fi_trace(
+        save_dir=save_dir,
+        state=state,
+        hidden_cache=cache,
+        ring_start=torch.empty(16, dtype=torch.int32),
+        prev_num_accepted_tokens=torch.empty(16, dtype=torch.int32),
+        hidden_states=torch.empty(2, 8, 5632, **bf16),
+        q=torch.empty(2, 8, 40, 128, **bf16),
+        k=torch.empty(2, 8, 3, 40, 128, **bf16),
+        v=torch.empty(2, 8, 3, 40, 64, **bf16),
+        a=torch.empty(2, 8, 40, **bf16),
+        b=torch.empty(2, 8, 3, 40, **bf16),
+        A_log=torch.empty(40),
+        dt_bias=torch.empty(40),
+        in_proj_weight=weight,
+        conv_weight=conv,
+        out=torch.empty(2, 8, 40, 64, **bf16),
+        state_batch_indices=slots,
+        scratch=scratch,
+    )
+    flashinfer.mamba.gdp_replayssm_materialize.fi_trace(
+        save_dir=save_dir,
+        state=state,
+        hidden_cache=cache,
+        src_slots=slots,
+        dst_slots=slots,
+        ring_start=torch.empty(2, dtype=torch.int32),
+        replay_prefix_len=torch.empty(2, dtype=torch.int32),
+        in_proj_weight=weight,
+        conv_weight=conv,
+        A_log=torch.empty(40),
+        dt_bias=torch.empty(40),
+        scratch=scratch,
+    )
+
+    projected = (
+        torch.empty(2, 40, 8, 3, 128, **bf16),
+        torch.empty(2, 40, 8, 3, 64, dtype=torch.float32),
+        torch.empty(2, 40, 8),
+        torch.empty(2, 40, 8, 3),
+    )
+    history_slots = torch.empty(16, dtype=torch.int32)
+    flashinfer.mamba.checkpointing_gdp_projected.fi_trace(
+        save_dir=save_dir,
+        state=state,
+        caches=projected,
+        ring_start=torch.empty(16, dtype=torch.int32),
+        prev_num_accepted_tokens=torch.empty(16, dtype=torch.int32),
+        state_batch_indices=slots,
+        history_slot_indices=history_slots,
+        q=torch.empty(2, 8, 40, 128, **bf16),
+        k=torch.empty(2, 8, 3, 40, 128, **bf16),
+        v=torch.empty(2, 8, 3, 40, 64, **bf16),
+        a=torch.empty(2, 8, 40, **bf16),
+        b=torch.empty(2, 8, 3, 40, **bf16),
+        A_log=torch.empty(40),
+        dt_bias=torch.empty(40),
+        out=torch.empty(2, 8, 40, 64, **bf16),
+        logical_window=0,
+        max_query_len=8,
+        commit_first_token=True,
+    )
+    flashinfer.mamba.gdp_replayssm_materialize_projected.fi_trace(
+        save_dir=save_dir,
+        state=state,
+        caches=projected,
+        src_slots=slots,
+        dst_slots=slots,
+        history_slot_indices=history_slots,
+        ring_start=torch.empty(2, dtype=torch.int32),
+        replay_prefix_len=torch.empty(2, dtype=torch.int32),
+    )
+
+    flashinfer.mamba.gdp_replayssm_materialize_projected_grouped.fi_trace(
+        save_dir=save_dir,
+        pointers=torch.empty(2, 5, dtype=torch.int64),
+        slot_strides=torch.empty(2, 5, dtype=torch.int64),
+        src_slots=torch.empty(2, 2, dtype=torch.int32),
+        dst_slots=torch.empty(2, 2, dtype=torch.int32),
+        ring_start=torch.empty(2, dtype=torch.int32),
+        replay_prefix_len=torch.empty(2, dtype=torch.int32),
+        active_request_indices=torch.empty(2, dtype=torch.int32),
+        history_slot_indices=history_slots,
+        num_heads=40,
+        num_householder=3,
+        ring_buffer_len=8,
+        state_pool_size=16,
+        history_pool_size=2,
+        dependency_outputs=[state, state.clone()],
+        dependency_inputs=[*projected, *(value.clone() for value in projected)],
+    )
+
+
+trace_checkpointing_gdp(SAVE_DIR)
 
 # GDP uses the actual asymmetric NT4 state geometry for decode/MTP.
 flashinfer.cake_gated_delta_product_mtp.fi_trace(

@@ -1,0 +1,262 @@
+{
+  "name": "checkpointing_gdp_h40_d5632_n3_k128_v64",
+  "description": "GDP replay with BF16 hidden-input history and caller-owned ring cursors.",
+  "op_type": "gdp",
+  "tags": [
+    "fi_api:flashinfer.mamba.checkpointing_gdp.checkpointing_gdp",
+    "stage:decode",
+    "cache:hidden_inputs"
+  ],
+  "axes": {
+    "batch": {
+      "type": "var"
+    },
+    "input_batch": {
+      "type": "var"
+    },
+    "tokens": {
+      "type": "var"
+    },
+    "pool": {
+      "type": "var"
+    },
+    "history_pool": {
+      "type": "var"
+    },
+    "heads": {
+      "type": "const",
+      "value": 40
+    },
+    "hidden_dim": {
+      "type": "const",
+      "value": 5632
+    },
+    "householder": {
+      "type": "const",
+      "value": 3
+    },
+    "key_dim": {
+      "type": "const",
+      "value": 128
+    },
+    "value_dim": {
+      "type": "const",
+      "value": 64
+    },
+    "ring": {
+      "type": "var"
+    },
+    "window": {
+      "type": "var"
+    },
+    "context_window": {
+      "type": "var"
+    },
+    "projection": {
+      "type": "var"
+    },
+    "kv_dim": {
+      "type": "var"
+    },
+    "ab_dim": {
+      "type": "var"
+    },
+    "conv_dim": {
+      "type": "var"
+    },
+    "conv_width": {
+      "type": "var"
+    }
+  },
+  "constraints": [
+    "key_dim == 128",
+    "value_dim == 64",
+    "conv_width == 4"
+  ],
+  "inputs": {
+    "state": {
+      "shape": [
+        "pool",
+        "heads",
+        "value_dim",
+        "key_dim"
+      ],
+      "dtype": "float32"
+    },
+    "hidden_cache": {
+      "shape": [
+        "history_pool",
+        "ring",
+        "hidden_dim"
+      ],
+      "dtype": "bfloat16"
+    },
+    "ring_start": {
+      "shape": [
+        "pool"
+      ],
+      "dtype": "int32"
+    },
+    "prev_num_accepted_tokens": {
+      "shape": [
+        "pool"
+      ],
+      "dtype": "int32"
+    },
+    "hidden_states": {
+      "shape": [
+        "input_batch",
+        "tokens",
+        "hidden_dim"
+      ],
+      "dtype": "bfloat16"
+    },
+    "q": {
+      "shape": [
+        "input_batch",
+        "tokens",
+        "heads",
+        "key_dim"
+      ],
+      "dtype": "bfloat16"
+    },
+    "k": {
+      "shape": [
+        "input_batch",
+        "tokens",
+        "householder",
+        "heads",
+        "key_dim"
+      ],
+      "dtype": "bfloat16"
+    },
+    "v": {
+      "shape": [
+        "input_batch",
+        "tokens",
+        "householder",
+        "heads",
+        "value_dim"
+      ],
+      "dtype": "bfloat16"
+    },
+    "a": {
+      "shape": [
+        "input_batch",
+        "tokens",
+        "heads"
+      ],
+      "dtype": "bfloat16"
+    },
+    "b": {
+      "shape": [
+        "input_batch",
+        "tokens",
+        "householder",
+        "heads"
+      ],
+      "dtype": "bfloat16"
+    },
+    "A_log": {
+      "shape": [
+        "heads"
+      ],
+      "dtype": "float32"
+    },
+    "dt_bias": {
+      "shape": [
+        "heads"
+      ],
+      "dtype": "float32"
+    },
+    "in_proj_weight": {
+      "shape": [
+        "projection",
+        "hidden_dim"
+      ],
+      "dtype": "bfloat16"
+    },
+    "conv_weight": {
+      "shape": [
+        "conv_dim",
+        "conv_width"
+      ],
+      "dtype": "bfloat16"
+    },
+    "state_batch_indices": {
+      "shape": [
+        "batch"
+      ],
+      "dtype": "int32"
+    },
+    "gathered_hidden": {
+      "shape": [
+        "batch",
+        "context_window",
+        "hidden_dim"
+      ],
+      "dtype": "bfloat16"
+    },
+    "projected_kv": {
+      "shape": [
+        "batch",
+        "context_window",
+        "kv_dim"
+      ],
+      "dtype": "bfloat16"
+    },
+    "projected_ab": {
+      "shape": [
+        "batch",
+        "context_window",
+        "ab_dim"
+      ],
+      "dtype": "bfloat16"
+    },
+    "convolved_kv": {
+      "shape": [
+        "batch",
+        "window",
+        "kv_dim"
+      ],
+      "dtype": "bfloat16"
+    },
+    "num_householder": {
+      "shape": null,
+      "dtype": "int32"
+    },
+    "g_clamp_value": {
+      "shape": null,
+      "dtype": "float32",
+      "optional": true
+    },
+    "pad_slot_id": {
+      "shape": null,
+      "dtype": "int32"
+    },
+    "logical_window": {
+      "shape": null,
+      "dtype": "int32",
+      "optional": true
+    },
+    "history_slot_indices": {
+      "shape": [
+        "pool"
+      ],
+      "dtype": "unknown",
+      "optional": true
+    }
+  },
+  "outputs": {
+    "out": {
+      "shape": [
+        "input_batch",
+        "tokens",
+        "heads",
+        "value_dim"
+      ],
+      "dtype": "bfloat16"
+    }
+  },
+  "check": "def standard_check(\n    reference_outputs: Any,\n    actual_outputs: Any,\n    *,\n    rtol: Optional[float] = None,\n    atol: Optional[float] = None,\n    max_mismatch_pct: float = 0.0,\n    min_cos_sim: Optional[float] = 1.0 - 1e-3,\n) -> bool:\n    \"\"\"Default trace correctness check used when a template does not override it.\"\"\"\n    from flashinfer.trace import default_check\n\n    return default_check(\n        reference_outputs,\n        actual_outputs,\n        rtol=rtol,\n        atol=atol,\n        max_mismatch_pct=max_mismatch_pct,\n        min_cos_sim=min_cos_sim,\n    )\n"
+}

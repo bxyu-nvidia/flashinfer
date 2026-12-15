@@ -507,6 +507,10 @@ def prims_ts_bf16_moe(
     gemm1_beta : Optional[torch.Tensor]
         Optional per-expert SwiGLU beta.
     gemm1_clamp_limit : Optional[torch.Tensor]
+        Required for ``ActivationType.Relu2Clamp`` (NT4). Positive entries
+        soft-clamp FC1 with ``c * tanh(x / c)``; zero disables the clamp.
+        NT4 applies ReLU² and routing weights before FC2 with BF16 rounding;
+        unfinalized outputs carry unit weights. Alpha/beta and bias are unsupported.
         Optional per-expert clamp limit.
     output : Optional[torch.Tensor]
         Optional in-place ``[seq_len, hidden_size]`` output.
@@ -645,6 +649,10 @@ def prims_ts_bf16_routed_moe(
     gemm1_beta : Optional[torch.Tensor]
         Optional per-expert SwiGLU beta.
     gemm1_clamp_limit : Optional[torch.Tensor]
+        Required for ``ActivationType.Relu2Clamp`` (NT4). Positive entries
+        soft-clamp FC1 with ``c * tanh(x / c)``; zero disables the clamp.
+        NT4 applies ReLU² and routing weights before FC2 with BF16 rounding;
+        unfinalized outputs carry unit weights. Alpha/beta and bias are unsupported.
         Optional per-expert clamp limit.
     output : Optional[torch.Tensor]
         Optional in-place ``[seq_len, hidden_size]`` output.
