@@ -256,7 +256,11 @@ def gen_trtllm_gen_fused_moe_sm100_module(enable_rubin: bool = False) -> JitSpec
     # and the module name still differ between the two variants.
     bmm_path = ArtifactPath.TRTLLM_GEN_BMM
     bmm_checksum = CheckSumHash.TRTLLM_GEN_BMM
-    module_name = "fused_moe_trtllm_sm107" if enable_rubin else "fused_moe_trtllm_sm100"
+    # The NT4 activation needs the new native wrapper, including for Prims.
+    # A distinct ABI name prevents loading the pre-port AOT provider's module.
+    module_name = (
+        "fused_moe_trtllm_sm107_nt4" if enable_rubin else "fused_moe_trtllm_sm100_nt4"
+    )
     rubin_flags = ["-DTLLM_RUBIN_FEATURES"] if enable_rubin else []
     include_path = f"{bmm_path}/include"
     header_name = "flashinferMetaInfo"

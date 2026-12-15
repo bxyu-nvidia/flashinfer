@@ -667,7 +667,9 @@ def gen_jit_spec(
     needs_device_linking: bool = False,
     post_load_adapter: Optional[Callable[[Any], Any]] = None,
     embedded_cubin_factory: Optional[Callable[[Path], Mapping[str, Path]]] = None,
+    use_fast_math: bool = True,
 ) -> JitSpec:
+    """Create a CUDA build specification; opt out of fast math for recurrent kernels."""
     check_cuda_arch()
     # Use FLASHINFER_JIT_DEBUG if set, otherwise use FLASHINFER_JIT_VERBOSE (for backward compatibility)
     debug_env = os.environ.get("FLASHINFER_JIT_DEBUG")
@@ -688,7 +690,7 @@ def gen_jit_spec(
 
     cuda_cflags = [
         *get_nvcc_parallelism_flags(),
-        "-use_fast_math",
+        *(["-use_fast_math"] if use_fast_math else []),
         "-Xfatbin=-compress-all",  # Ensure all device binaries are compressed
         "--compress-mode=size",
         "-DFLASHINFER_ENABLE_F16",

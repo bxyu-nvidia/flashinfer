@@ -40,6 +40,7 @@ the backend column indicates which kernel the API wraps.
 +---------------------------------+-------------------+---------------------------+-------------------------+---------+-----------------+
 """
 
+from copy import copy
 from functools import lru_cache
 import math
 
@@ -3926,13 +3927,106 @@ trtllm_batch_decode_block_sparse_trace = TraceTemplate(
 )
 
 
+@torch.no_grad()
+def _trtllm_token_sparse_reference(
+    query, kv_cache, workspace_buffer, block_tables, seq_lens, max_seq_len, **kwargs
+):
+    """Gather separate K/V token lists, then compute attention in FP32."""
+    k, v = kv_cache if isinstance(kv_cache, (tuple, list)) else kv_cache.unbind(1)
+    k, v = k.reshape(len(k), -1).float(), v.reshape(len(v), -1).float()
+    scale = kwargs.get("bmm1_scale")
+    scale = query.shape[-1] ** -0.5 if scale is None else float(scale)
+    v_scale = kwargs.get("bmm2_scale")
+    v_scale = 1.0 if v_scale is None else float(v_scale)
+    out_dtype = kwargs.get("out_dtype") or query.dtype
+    if kwargs.get("out") is not None:
+        out_dtype = kwargs["out"].dtype
+    output = torch.zeros_like(query, dtype=out_dtype)
+    for row in range(len(query)):
+        count = int(seq_lens[row])
+        if count:
+            keys, values = block_tables[row, :, :count].long()
+            scores = (query[row].float() @ k[keys].T) * scale
+            output[row] = (scores.softmax(-1) @ v[values] * v_scale).to(output.dtype)
+    return output
+
+
+trtllm_token_sparse_decode_trace = TraceTemplate(
+    op_type="trtllm_paged",
+    name_prefix="trtllm_token_sparse_decode",
+    description="Static token-sparse MQA over independent one-token K/V page lists.",
+    axes={
+        "num_tokens": Var(),
+        "num_heads": Const(abbrev="h"),
+        "head_dim": Const(abbrev="d"),
+        "num_pages": Var(),
+        "top_k": Const(abbrev="k"),
+    },
+    inputs={
+        "query": Tensor(["num_tokens", "num_heads", "head_dim"]),
+        "k_cache": Tensor(
+            ["num_pages", 1, 1, "head_dim"], param="kv_cache", tuple_idx=0
+        ),
+        "v_cache": Tensor(
+            ["num_pages", 1, 1, "head_dim"], param="kv_cache", tuple_idx=1
+        ),
+        "block_tables": Tensor(["num_tokens", 2, "top_k"], dtype="int32"),
+        "seq_lens": Tensor(["num_tokens"], dtype="int32"),
+        "max_seq_len": Scalar("int32"),
+        "sparse_top_k": Scalar("int32"),
+        "uses_shared_paged_kv_idx": Scalar("bool"),
+        "bmm1_scale": Scalar("float32", optional=True),
+        "bmm2_scale": Scalar("float32", optional=True),
+    },
+    outputs={
+        "output": Tensor(["num_tokens", "num_heads", "head_dim"], dtype_from="query")
+    },
+    reference=_trtllm_token_sparse_reference,
+    tags=["status:verified", "stage:decode", "backend:trtllm", "sparse:token"],
+)
+
+
+trtllm_token_sparse_decode_interleaved_trace = TraceTemplate(
+    op_type="trtllm_paged",
+    name_prefix="trtllm_token_sparse_decode_interleaved",
+    description="Static token-sparse MQA with an interleaved one-token K/V pool.",
+    axes=trtllm_token_sparse_decode_trace.axes,
+    inputs={
+        **{
+            k: v
+            for k, v in trtllm_token_sparse_decode_trace.inputs.items()
+            if k not in ("k_cache", "v_cache")
+        },
+        "kv_cache": Tensor(["num_pages", 2, 1, 1, "head_dim"]),
+    },
+    outputs=trtllm_token_sparse_decode_trace.outputs,
+    reference=_trtllm_token_sparse_reference,
+    tags=trtllm_token_sparse_decode_trace.tags,
+)
+
+
 def trtllm_batch_decode_trace_dispatch(save_dir=None, name=None, **kwargs):
-    """Select the dense, block-sparse, or DCP decode template at call time.
+    """Select the dense, token/block-sparse, or DCP decode template at call time.
 
     Pass as ``trace=trtllm_batch_decode_trace_dispatch`` to ``@flashinfer_api``
     so calls are dumped with the schema matching their cache and causal
     metadata instead of corrupting the conventional dense definition.
     """
+    if kwargs.get("sparse_top_k", 0):
+        template = copy(
+            trtllm_token_sparse_decode_trace
+            if isinstance(kwargs.get("kv_cache"), (tuple, list))
+            else trtllm_token_sparse_decode_interleaved_trace
+        )
+        if kwargs.get("out") is not None or kwargs.get("out_dtype") is not None:
+            template.outputs = {
+                "output": Tensor(
+                    ["num_tokens", "num_heads", "head_dim"],
+                    dtype_from="out",
+                    dtype_from_scalar="out_dtype",
+                )
+            }
+        return template
     if kwargs.get("causal_seqlens_kv_global") is not None:
         if isinstance(kwargs.get("kv_cache"), (tuple, list)):
             return trtllm_batch_decode_dcp_spec_split_kv_trace
@@ -3945,6 +4039,8 @@ def trtllm_batch_decode_trace_dispatch(save_dir=None, name=None, **kwargs):
 # Expose both templates so _attach_fi_trace auto-registers them for the
 # template-consistency tests.
 trtllm_batch_decode_trace_dispatch.templates = [  # type: ignore[attr-defined]
+    trtllm_token_sparse_decode_trace,
+    trtllm_token_sparse_decode_interleaved_trace,
     trtllm_batch_decode_trace,
     trtllm_batch_decode_block_sparse_trace,
     trtllm_batch_decode_dcp_spec_trace,

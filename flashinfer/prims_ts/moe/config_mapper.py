@@ -777,6 +777,16 @@ def _json_config_matches_moe(
         # so reuse SwiGLU rows and replace the generated ActKind below.
         if expected_act_kind == int(_ActKind.SITU):
             expected_act_kind = int(_ActKind.SWIGLU)
+        # NT4 emits BF16 FC1 with no fused activation. The non-gated ReLU2
+        # schedules have the same shapes; replace their epilogue ActKind below.
+        if (
+            int(activation_type) == int(ActivationType.Identity)
+            and dtype_a == int(_DType.E2M1)
+            and dtype_c == int(_DType.BF16)
+            and use_per_token_sf_b
+            and act_kind == int(_ActKind.RELU2)
+        ):
+            expected_act_kind = int(_ActKind.RELU2)
         if act_kind != expected_act_kind:
             return False
     elif act_kind != int(_ActKind.NONE):
@@ -1646,6 +1656,12 @@ def valid_prims_ts_nvfp4_moe_tactics(
     enable_pdl: bool = False,
     weight_layout: int = int(WeightLayout.MajorK),
 ) -> list[list[int]]:
+    if int(activation_type) == int(ActivationType.Relu2Clamp):
+        if not use_per_token_sf_b:
+            raise ValueError("NT4 Relu2Clamp requires per-token NVFP4")
+        activation_type = int(ActivationType.Identity)
+        has_gemm1_clamp_limit = False
+
     return _valid_json_moe_tactics(
         supported_tiles=(
             SUPPORTED_NVFP4_TILE_N[:-1]
@@ -2004,6 +2020,12 @@ def map_trtllm_nvfp4_moe_tactic(
     weight_layout: int = int(WeightLayout.MajorK),
 ) -> PrimsTsGemmPair:
     """Return Prims-TS FC1/FC2 configs for a Prims-TS NVFP4xNVFP4 MoE tactic."""
+
+    if int(activation_type) == int(ActivationType.Relu2Clamp):
+        if not use_per_token_sf_b:
+            raise ValueError("NT4 Relu2Clamp requires per-token NVFP4")
+        activation_type = int(ActivationType.Identity)
+        has_gemm1_clamp_limit = False
 
     # Tile-256 pairs can produce NaNs with the BF16 intermediate required by
     # per-token NVFP4 (including long Nemotron prefills). Keep them out of both

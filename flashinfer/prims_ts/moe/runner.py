@@ -1203,7 +1203,10 @@ class PrimsTsNvfp4MoERunner(_PrimsTsMoERunnerMixin, TunableRunner):
                 self.top_k,
                 dim=-1,
             ).values.to(torch.bfloat16)
-        elif expert_weights.dtype != torch.bfloat16:
+        elif (
+            self.activation_type != ActivationType.Relu2Clamp
+            and expert_weights.dtype != torch.bfloat16
+        ):
             expert_weights = expert_weights.to(torch.bfloat16)
         routed_token_capacity = _routed_token_capacity(
             self,
@@ -1251,6 +1254,8 @@ class PrimsTsNvfp4MoERunner(_PrimsTsMoERunnerMixin, TunableRunner):
             hidden_size=self.hidden_size,
             per_token_sf_b=moe_inputs.per_token_scale,
         )
+        if self.activation_type == ActivationType.Relu2Clamp:
+            common_io_kwargs["gemm1_clamp_limit"] = None
         fc1_io = build_nvfp4_launch_io(
             resident_weights=kwargs.get("resident_gemm1_weights"),
             resident_weights_scale=kwargs.get("resident_gemm1_weights_scale"),
@@ -1262,6 +1267,18 @@ class PrimsTsNvfp4MoERunner(_PrimsTsMoERunnerMixin, TunableRunner):
         fc1_hash = stable_config_hash(fc1_io["cfg"])
         fc1_fn = get_compiled_gemm(fc1_hash, "nvfp4_fc1", fc1_io, stream)
         fc1_fn(*self._launch_args(fc1_io, stream))
+
+        if self.activation_type == ActivationType.Relu2Clamp:
+            self.moe_op.trtllm_moe_run_nt4_activation(
+                gemm1_output,
+                expert_weights,
+                expanded_idx_to_permuted_idx,
+                tile_idx,
+                kwargs["gemm1_clamp_limit"],
+                pair.tile_n,
+            )
+            # Routing has already been applied before quantization for FC2.
+            expert_weights = torch.ones_like(expert_weights)
 
         fc2_io_kwargs = common_io_kwargs
         if uses_per_token_scaling and fc2_cfg.has_per_token_sf_b:

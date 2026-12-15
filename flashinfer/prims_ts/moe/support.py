@@ -240,7 +240,11 @@ def _validate_gemm1_oa_params(
         return True, ""
     if not any(
         _enum_eq(activation_type, act)
-        for act in (ActivationType.Swiglu, ActivationType.Situ)
+        for act in (
+            ActivationType.Swiglu,
+            ActivationType.Situ,
+            ActivationType.Relu2Clamp,
+        )
     ):
         return False, "gemm1_alpha/beta/clamp_limit require Swiglu or Situ activation"
     device = moe_inputs.hidden_states.device
@@ -381,8 +385,22 @@ def is_prims_ts_nvfp4_supported(
     ):
         return False, "only NVFP4 activations and NVFP4 weights are supported"
     activation_type = kwargs.get("activation_type", runner.activation_type)
-    if not any(_enum_eq(activation_type, act) for act in _SUPPORTED_ACTIVATIONS):
+    if not any(
+        _enum_eq(activation_type, act)
+        for act in (*_SUPPORTED_ACTIVATIONS, ActivationType.Relu2Clamp)
+    ):
         return False, "activation must be Identity, Swiglu, Geglu, Silu, Relu2, or Situ"
+    if int(activation_type) == int(ActivationType.Relu2Clamp):
+        if (
+            moe_inputs.per_token_scale is None
+            or kwargs.get("gemm1_clamp_limit") is None
+        ):
+            return False, "NT4 requires per-token NVFP4 and per-expert clamp values"
+        if any(
+            kwargs.get(name) is not None
+            for name in ("gemm1_alpha", "gemm1_beta", "gemm1_bias", "gemm2_bias")
+        ):
+            return False, "NT4 does not support biases or alpha/beta"
     if not _is_supported_weight_layout(
         kwargs.get("weight_layout", runner.weight_layout)
     ):

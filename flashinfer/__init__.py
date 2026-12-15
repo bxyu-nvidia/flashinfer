@@ -159,6 +159,12 @@ with contextlib.suppress(ImportError):
     from .gdn_prefill import chunk_gated_delta_rule as chunk_gated_delta_rule
 
 
+from .gdp_prefill import chunk_gated_delta_product as chunk_gated_delta_product
+from .cake_gdp import (
+    cake_gated_delta_product_mtp as cake_gated_delta_product_mtp,
+    is_cake_gdp_supported as is_cake_gdp_supported,
+)
+
 # The fused GDN decode step is surfaced here like the other GDN APIs; the
 # code lives under flashinfer/gdn_kernels/experimental/ (see its README),
 # but "experimental" describes the file location, not the import path.

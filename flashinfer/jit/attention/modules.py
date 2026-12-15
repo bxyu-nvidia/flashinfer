@@ -2066,7 +2066,8 @@ def gen_trtllm_gen_fmha_module():
     assert metainfo, f"{header_name}.h not found"
 
     return gen_jit_spec(
-        "fmha_gen",
+        # Isolate the token-sparse MQA launcher from release AOT/cache binaries.
+        "fmha_gen_nt4_sparse",
         [
             jit_env.FLASHINFER_CSRC_DIR / "trtllm_fmha_kernel_launcher.cu",
             jit_env.FLASHINFER_CSRC_DIR / "fmhaReduction.cu",

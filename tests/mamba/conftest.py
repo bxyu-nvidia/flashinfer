@@ -1033,13 +1033,21 @@ def _triton_supports_current_arch() -> bool:
 
         import triton
 
-        troot = os.path.dirname(triton.__file__)
-        cands = glob.glob(os.path.join(troot, "backends", "nvidia", "bin", "ptxas"))
-        if not cands:
-            return True
+        try:
+            from triton.backends.nvidia.compiler import get_ptxas
+
+            # Triton uses a separate, newer assembler on Blackwell. Probing the
+            # legacy binary falsely skips supported SM103 tests on Triton 3.7.
+            ptxas_path = get_ptxas(major * 10 + minor).path
+        except (ImportError, AttributeError):
+            troot = os.path.dirname(triton.__file__)
+            cands = glob.glob(os.path.join(troot, "backends", "nvidia", "bin", "ptxas"))
+            if not cands:
+                return True
+            ptxas_path = cands[0]
         for gpu_name in (f"sm_{major}{minor}a", f"sm_{major}{minor}"):
             r = subprocess.run(
-                [cands[0], "--gpu-name", gpu_name, os.devnull, "-o", os.devnull],
+                [ptxas_path, "--gpu-name", gpu_name, os.devnull, "-o", os.devnull],
                 capture_output=True,
                 text=True,
                 timeout=30,
